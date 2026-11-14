@@ -1,0 +1,28 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { MarkdownHeading } from 'astro';
+import BaseLayout from './BaseLayout.astro';
+import ArticleNavigation from '../components/ArticleNavigation.astro';
+import '../styles/article-navigation.css';
+
+interface Props { article: CollectionEntry<'articles'>; headings: MarkdownHeading[] }
+const { article, headings } = Astro.props;
+const { title, description, date } = article.data;
+const formattedDate = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+}).format(date);
+---
+
+<BaseLayout title={title} description={description} articlePage>
+  <div class="reading-layout">
+  <ArticleNavigation headings={headings} references={article.data.references} />
+  <article class="article">
+    <header class="article-header">
+      <h1>{title}</h1>
+      <p class="article-date"><time datetime={date.toISOString()}>{formattedDate}</time></p>
+    </header>
+    <div class="prose"><slot /></div>
+    <a class="back-link article-end" href={`${import.meta.env.BASE_URL}#articles`}>Article index</a>
+  </article>
+  </div>
+</BaseLayout>

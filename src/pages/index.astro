@@ -1,0 +1,31 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const articles = (await getCollection('articles', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf() || a.id.localeCompare(b.id));
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+});
+---
+
+<BaseLayout>
+  <section class="introduction" aria-labelledby="intro-title">
+    <h1 id="intro-title">Mathematical notes</h1>
+    <p>Mathematics, intuition and interactive explanations.</p>
+  </section>
+  <section id="articles" class="article-index" aria-labelledby="intro-title">
+    <ol class="article-list">
+      {articles.map(article => (
+        <li>
+          <div>
+            <time datetime={article.data.date.toISOString()}>{dateFormat.format(article.data.date)}</time>
+            <h2><a href={`${import.meta.env.BASE_URL}articles/${article.id}/`}>{article.data.title}</a></h2>
+            <p>{article.data.description}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+    {articles.length === 0 && <p class="empty-state">No articles yet. The first page is still waiting to be written.</p>}
+  </section>
+</BaseLayout>

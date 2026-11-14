@@ -1,0 +1,52 @@
+---
+title: "One line, two ideas"
+description: "A small exploration: adjust a line and discover what each part of its equation means."
+date: 2026-11-14
+draft: false
+references:
+  - title: "OpenStax: linear functions"
+    url: "https://openstax.org/books/precalculus-2e/pages/2-1-linear-functions"
+---
+
+import FunctionExplorer from '../../components/visualizations/FunctionExplorer';
+import Citation from '../../components/Citation.astro';
+
+This first note explores how text, equations and an interactive figure can work together. The notebook's main topic is still open.
+
+Imagine taking one step to the right. How much does the line rise? That question is enough to get started.
+
+## First, explore the line
+
+Move the **slope** slider and watch the line change its inclination. Then move the **intercept**: the line shifts, but its inclination stays the same. Drag the point to travel along it.
+
+<FunctionExplorer client:visible />
+
+Try setting the slope to zero. However far you move the point to the right, its height does not change. The line is horizontal.
+
+Now make the slope negative. Moving to the right means moving down.
+
+## Two numbers, two questions
+
+The expression that brings these observations together is:
+
+$$
+y = mx + b
+$$
+
+The number $m$ tells us **how much the height changes for each unit we move horizontally**. The number $b$ tells us **the height when $x = 0$**.
+
+If we choose two distinct points on the line, its slope is:
+
+$$
+m = \frac{y_2 - y_1}{x_2 - x_1}, \qquad x_2 \ne x_1
+$$
+
+There is no new rule to memorize: we are dividing the vertical change by the horizontal change.<Citation n={1} />
+
+## A question to take back to the figure
+
+Leave the intercept at zero and double the slope from $1$ to $2$. Does every point's height double?
+
+Yes: since $y = mx$, doubling $m$ doubles $y$ for a fixed position $x$. Now try a nonzero intercept. The relationship changes because there is an initial height that you are not doubling.
+
+> A useful figure gives you somewhere to put an explanation to the test.

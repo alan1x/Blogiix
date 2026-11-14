@@ -1,0 +1,20 @@
+import { expect, test } from '@playwright/test';
+
+test('the left contents rail follows reading progress', async ({ page }, testInfo) => {
+  await page.goto('./articles/a-wave-hidden-in-a-circle/');
+  const navigation = page.getByRole('complementary', { name: 'Article navigation' });
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  if (testInfo.project.name === 'desktop') {
+    expect((await navigation.boundingBox())!.x).toBeLessThan(40);
+  }
+  const progress = navigation.getByRole('progressbar', { name: 'Reading progress' });
+  await expect(progress).toHaveAttribute('aria-valuenow', '0');
+  const section = page.getByRole('heading', { name: 'From angle to time', exact: true });
+  await section.scrollIntoViewIfNeeded();
+  await navigation.getByRole('link', { name: 'From angle to time', exact: true }).click();
+  await expect(navigation.getByRole('link', { name: 'From angle to time', exact: true })).toHaveAttribute('aria-current', 'location');
+  await expect.poll(async () => Number(await progress.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
+  await page.getByRole('link', { name: 'Article index', exact: true }).scrollIntoViewIfNeeded();
+  await expect(progress).toHaveAttribute('aria-valuenow', '100');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

@@ -1,0 +1,117 @@
+---
+import type { MarkdownHeading } from 'astro';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  headings: MarkdownHeading[];
+  references: CollectionEntry<'articles'>['data']['references'];
+}
+const { headings, references } = Astro.props;
+const sections = headings.filter(heading => heading.depth === 2 || heading.depth === 3);
+---
+
+<aside class="article-navigation" aria-label="Article navigation">
+  <a class="index-link" href={`${import.meta.env.BASE_URL}#articles`}>All articles</a>
+  {sections.length > 0 && <details open>
+    <summary>Contents</summary>
+    <nav aria-label="Article sections" class="contents-list">
+      <div class="contents-track" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+      <ul class="section-list">
+        {sections.map(heading => <li class:list={{ subsection: heading.depth === 3 }}>
+          <a href={`#${heading.slug}`}>{heading.text}</a>
+        </li>)}
+      </ul>
+    </nav>
+  </details>}
+  {references.length > 0 && <details class="reference-list">
+    <summary>References</summary>
+    <ol>
+      {references.map((reference, index) => <li id={`ref-${index + 1}`} tabindex="-1">
+        <a class="reference-number" href={`#cite-${index + 1}`} aria-label={`Back to citation ${index + 1}`}>[{index + 1}]</a>{' '}
+        <a href={reference.url}>{reference.title}</a>
+      </li>)}
+    </ol>
+  </details>}
+</aside>
+
+<script>
+  function revealReference(hash: string) {
+    if (!hash.startsWith('#ref-')) return;
+    let id: string;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return; }
+    const target = document.getElementById(id);
+    if (!target) return;
+    for (let parent = target.parentElement; parent; parent = parent.parentElement) {
+      if (parent instanceof HTMLDetailsElement) {
+        parent.open = true;
+      }
+    }
+    requestAnimationFrame(() => {
+      if (location.hash !== hash) return;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    });
+  }
+  document.addEventListener('click', event => {
+    if (!(event.target instanceof Element)) return;
+    const link = event.target.closest<HTMLAnchorElement>('a[href^="#"]');
+    if (!link || !link.hash.startsWith('#ref-') || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    history.pushState(null, '', link.hash);
+    revealReference(link.hash);
+  });
+  window.addEventListener('hashchange', () => revealReference(location.hash));
+  revealReference(location.hash);
+
+  const contents = document.querySelector<HTMLElement>('.contents-list');
+  const progress = contents?.querySelector<HTMLElement>('[role="progressbar"]');
+  const article = document.querySelector<HTMLElement>('.article');
+  const sections = Array.from(contents?.querySelectorAll<HTMLAnchorElement>('a') ?? []).map(link => ({
+    link,
+    heading: document.getElementById(decodeURIComponent(link.hash.slice(1))),
+    item: link.parentElement!,
+  })).filter(section => section.heading !== null);
+
+  if (contents && progress && article && sections.length > 0) {
+    let scheduled = false;
+    function updateProgress() {
+      scheduled = false;
+      const readingLine = Math.min(innerHeight * 0.2, 120);
+      const positions = sections.map(section => section.heading!.getBoundingClientRect().top);
+      let current = positions.findLastIndex(top => top <= readingLine);
+      if (article!.getBoundingClientRect().bottom <= innerHeight + 2) current = sections.length - 1;
+      sections.forEach((section, index) => {
+        if (index === current) section.link.setAttribute('aria-current', 'location');
+        else section.link.removeAttribute('aria-current');
+        section.item.classList.toggle('is-read', index <= current);
+      });
+      if (!contents!.closest('details')!.open) return;
+      const centers = sections.map(section => section.item.offsetTop + section.item.offsetHeight / 2);
+      const start = centers[0];
+      const length = centers.at(-1)! - start;
+      let position = start;
+      if (current >= 0) {
+        const next = current + 1;
+        const fraction = next < sections.length ? Math.max(0, Math.min(1, (readingLine - positions[current]) / (positions[next] - positions[current]))) : 0;
+        position = centers[current] + (next < sections.length ? (centers[next] - centers[current]) * fraction : 0);
+      }
+      const value = length > 0 ? (position - start) / length : current >= 0 ? 1 : 0;
+      contents!.style.setProperty('--track-start', `${start}px`);
+      contents!.style.setProperty('--track-length', `${length}px`);
+      contents!.style.setProperty('--reading-progress', String(value));
+      progress!.setAttribute('aria-valuenow', String(Math.round(value * 100)));
+    }
+    function scheduleProgress() {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(updateProgress);
+    }
+    document.addEventListener('scroll', scheduleProgress, { passive: true });
+    window.addEventListener('resize', scheduleProgress);
+    contents.closest('details')!.addEventListener('toggle', scheduleProgress);
+    const resize = new ResizeObserver(scheduleProgress);
+    resize.observe(article);
+    resize.observe(contents);
+    scheduleProgress();
+  }
+</script>

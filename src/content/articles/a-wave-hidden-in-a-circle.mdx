@@ -1,0 +1,75 @@
+---
+title: "A wave hidden in a circle"
+description: "How circular motion becomes a wave. An introduction to sine that you can watch, pause and explore."
+date: 2026-11-14
+draft: false
+references:
+  - title: "OpenStax: the unit circle, sine and cosine"
+    url: "https://openstax.org/books/precalculus-2e/pages/5-2-unit-circle-sine-and-cosine-functions"
+  - title: "NIST: trigonometric functions"
+    url: "https://dlmf.nist.gov/4.14"
+---
+
+import SineExplorer from '../../components/visualizations/SineExplorer';
+import Citation from '../../components/Citation.astro';
+
+Imagine a small mark on the edge of a wheel. The wheel turns at a constant speed, and the mark keeps returning to the same place. Nothing seems particularly surprising: it is just going around in circles.
+
+Now ask a different question. Instead of following the whole path, watch only **how high the mark is**. First it rises, then it falls, passes through the center and continues downward. At the end of each turn, the pattern starts again.
+
+That rising and falling motion is a sine wave.
+
+## One turn, another point of view
+
+Press **Play**. The point moves around the circle, while the graph records its height against the angle it has turned through. The dashed lines help you recognize the same height in both drawings.
+
+<SineExplorer client:visible />
+
+Pause the animation at any moment. The point on the circle and the point on the wave are at the same height. These are two descriptions of the same motion.
+
+The wave is not the path the point follows through space. That path is still a circle. The wave is **a record of the point's height as it turns**.
+
+## What we mean by sine
+
+Suppose the circle has radius $1$ and its center is at height $0$. We measure the angle $\theta$ counterclockwise from the right. Then:
+
+$$
+\text{height} = \sin(\theta)
+$$
+
+The formula gives a name to something you can already see. You do not need to start by memorizing it.<Citation n={1} />
+
+Move the slider to these four positions:
+
+- **0°:** the point is on the right, level with the center. Its sine is $0$.
+- **90°:** after a quarter turn, the point is at the top. Its sine is $1$.
+- **180°:** the point is on the left, level with the center again. Its sine is $0$.
+- **270°:** the point is at the bottom. Its sine is $-1$.
+
+At **360°**, the point returns to its starting position. If it keeps turning, the sequence repeats. This repetition is called **periodicity**.<Citation n={2} />
+
+## From angle to time
+
+So far, the graph shows height against angle. If the wheel turns at a constant speed, the angle also increases at a constant rate over time. We can write:
+
+$$
+\theta(t) = \omega t
+$$
+
+Here $\omega$ is the angular speed, measured in radians per unit of time. One full turn is $2\pi$ radians. For a circle of radius $R$, the height relative to its center becomes:
+
+$$
+y(t) = R\sin(\omega t)
+$$
+
+Each part has a concrete meaning. **The radius $R$ determines how far the point rises and falls. The speed $\omega$ determines how quickly the cycle repeats.**
+
+This is one reason sine appears in descriptions of vibrations, signals and oscillations: it expresses a quantity that rises and falls smoothly and periodically.
+
+## A question before you leave
+
+Return to the figure and compare the regions around **0°** and **90°**. If you advance a few degrees, does the height change by the same amount in both places?
+
+Near 0°, the height changes quickly. Near 90°, it barely changes: the point is passing through the top of the circle. The wheel maintains its turning speed, but **the point's vertical speed is not constant**.
+
+That difference gives us a first intuition for the derivative. We will leave it for another note; for now, noticing it is enough.

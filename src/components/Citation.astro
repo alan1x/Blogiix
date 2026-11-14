@@ -1,0 +1,8 @@
+---
+interface Props { n: number }
+const { n } = Astro.props;
+// shortcut: one citation per source; add unique occurrence IDs when a source is cited repeatedly.
+if (!Number.isInteger(n) || n < 1) throw new Error('Citation numbers must be positive integers.');
+---
+
+<sup class="citation"><a href={`#ref-${n}`} id={`cite-${n}`} aria-label={`Reference ${n}`}>[{n}]</a></sup>
