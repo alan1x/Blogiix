@@ -23,6 +23,13 @@ test('compact navigation, numbered references and return to the index', async ({
   await expect(references).not.toHaveAttribute('open');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.getByRole('heading', { level: 1 }).scrollIntoViewIfNeeded();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  if (testInfo.project.name === 'desktop') {
+    const backBox = (await navigation.getByRole('link', { name: 'Back to articles' }).boundingBox())!;
+    const headingBox = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+    expect(Math.abs(backBox.y + backBox.height / 2 - headingBox.y - headingBox.height / 2)).toBeLessThan(2);
+  }
   await page.screenshot({ path: testInfo.outputPath('navigation.png'), fullPage: true, animations: 'disabled' });
   const back = navigation.getByRole('link', { name: 'Back to articles', exact: true });
   await expect(back).toHaveText('<');

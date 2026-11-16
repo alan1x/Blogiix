@@ -18,7 +18,7 @@
 .plot-point { cursor: grab; touch-action: none; outline: none; }
 .plot-point:active { cursor: grabbing; }
 .plot-point .point-halo { fill: transparent; stroke: transparent; stroke-width: 2; }
-.plot-point:hover .point-halo { fill: oklch(0.91 0.025 215); }
+.plot-point:hover .point-halo { fill: var(--highlight); }
 .plot-point:focus-visible .point-halo { stroke: var(--accent); stroke-dasharray: 3 3; }
 .plot-point:focus-visible { outline: none; }
 .point-hit { fill: transparent; }

@@ -22,6 +22,9 @@ test('only the sky is removed and the original foreground pixels are preserved',
 test('the bottom sketch is static and the text column sits on the left', async ({ page }) => {
   await page.goto('./');
   await expect(page).toHaveTitle('Blogiix');
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(page.locator('body')).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(page.getByRole('link', { name: 'A wave hidden in a circle' })).toHaveCSS('color', 'rgb(0, 0, 0)');
   const profile = page.getByRole('banner').getByRole('link', { name: 'GitHub profile of alan1x' });
   await expect(profile).toHaveAttribute('href', 'https://github.com/alan1x');
   expect((await profile.boundingBox())!.y).toBeLessThan(60);
@@ -40,6 +43,8 @@ test('the bottom sketch is static and the text column sits on the left', async (
   await page.mouse.wheel(0, 1000);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   const sketchBox = (await sketch.boundingBox())!;
+  expect(sketchBox.width).toBeCloseTo(await page.evaluate(() => innerWidth), 0);
+  expect(sketchBox.height).toBeCloseTo(sketchBox.width * 672 / 1199, 0);
   expect(sketchBox.y + sketchBox.height).toBeCloseTo(await page.evaluate(() => innerHeight), 0);
   await page.screenshot({ path: test.info().outputPath('home-sketch.png'), fullPage: true });
 });

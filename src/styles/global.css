@@ -5,11 +5,12 @@
 
 :root {
   color-scheme: light;
-  --paper: oklch(0.975 0.014 85);
-  --ink: oklch(0.31 0.006 70);
-  --muted: oklch(0.46 0.012 70);
-  --accent: oklch(0.43 0.072 215);
-  --line: oklch(0.84 0.014 85);
+  --paper: #fff;
+  --ink: #000;
+  --muted: #555;
+  --accent: var(--ink);
+  --line: #d5d5d5;
+  --highlight: #eee;
   --body-font: 'STIX Two Text', 'Times New Roman', Times, serif;
   --ui-font: var(--body-font);
   font-family: var(--body-font);
@@ -23,17 +24,17 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; font-size: 17px; line-height: 1.4; }
 .frontpage { position: fixed; inset: 0; height: 100dvh; min-height: 0; overflow: hidden; }
-.frontpage main { flex-shrink: 0; }
+.frontpage main { position: relative; z-index: 1; flex-shrink: 0; background: var(--paper); }
 .frontpage .introduction { padding-right: 56px; }
 .frontpage .page-bottom { position: relative; flex: 1; min-height: 0; margin-top: 0; }
 .page-bottom { margin-top: auto; }
-.site-header { position: absolute; top: 6px; right: 32px; display: flex; justify-content: flex-end; }
+.site-header { position: absolute; z-index: 2; top: 6px; right: 32px; display: flex; justify-content: flex-end; }
 .site-header a { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--ink); }
 .site-header a:hover { color: var(--accent); }
 a { color: var(--accent); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; }
-::selection { background: oklch(0.88 0.045 85); }
+::selection { background: var(--highlight); }
 h1, h2, h3 { font-weight: 400; line-height: 1.2; }
 button, input { font: inherit; }
 button { cursor: pointer; }
@@ -52,7 +53,7 @@ button:disabled, input:disabled { cursor: default; }
 .empty-state { color: var(--muted); }
 .article { margin: 12px 0 24px; }
 .article-header { margin-bottom: 12px; }
-.back-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; font-size: 24px; text-decoration: none; }
+.back-link { display: inline-flex; align-items: center; justify-content: flex-start; min-width: 44px; min-height: 44px; font-size: 16px; text-decoration: none; }
 .article-date { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
 .article h1 { font-size: clamp(26px, 4vw, 30px); margin: 0; }
 .prose > p, .prose > ul, .prose > ol { margin-block: 0 8px; }
