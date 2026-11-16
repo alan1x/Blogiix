@@ -1,5 +1,5 @@
 html { scroll-behavior: smooth; }
-.shell.with-sidebar { width: min(100% - 24px, 76ch); }
+.shell.with-sidebar { width: min(100% - 248px, 76ch); margin-left: 224px; }
 .article-navigation { position: fixed; left: 16px; top: 12px; width: 180px; max-height: calc(100dvh - 24px); overflow-y: auto; padding: 4px; font-size: 14px; line-height: 1.4; }
 .index-link { display: inline-flex; align-items: center; min-height: 44px; }
 .article-navigation summary { cursor: pointer; padding-block: 8px; color: var(--ink); }
@@ -25,9 +25,14 @@ html { scroll-behavior: smooth; }
 .prose h2, .prose h3 { scroll-margin-top: 12px; }
 
 @media (max-width: 1050px) {
+  .shell.with-sidebar { width: min(100% - 64px, 76ch); margin-left: 32px; }
   .article-navigation { position: static; width: auto; max-height: none; border-bottom: 1px solid var(--line); padding: 0 0 4px; margin: 0; }
   .article-navigation summary { min-height: 44px; display: list-item; padding-block: 12px; }
   .section-list a { padding-block: 6px; }
+}
+
+@media (max-width: 600px) {
+  .shell.with-sidebar { width: calc(100% - 32px); margin-left: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
