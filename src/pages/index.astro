@@ -1,7 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
-import { Image } from 'astro:assets';
-import frontpageImage from '../../images/image_frontpage.jpg';
+import InkScene from '../components/InkScene.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const articles = (await getCollection('articles', ({ data }) => !data.draft))
@@ -16,14 +15,7 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
   <section class="introduction" aria-labelledby="intro-title">
     <h1 id="intro-title">Thoughts and Notes</h1>
   </section>
-  <Image
-    class="frontpage-illustration"
-    src={frontpageImage}
-    alt="A figure overlooking a cloud-filled coast, drawn in ink"
-    widths={[368, 736]}
-    sizes="(max-width: 600px) 80vw, 320px"
-    loading="eager"
-  />
+  <div class="frontpage-art"><InkScene /></div>
   <section id="articles" class="article-index" aria-labelledby="intro-title">
     <ol class="article-list">
       {articles.map(article => (
@@ -45,19 +37,13 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
   .frontpage { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 20px; padding-top: 24px; }
   .introduction { grid-column: 1; grid-row: 1; }
   .article-index { grid-column: 1; grid-row: 2; }
-  .frontpage-illustration {
+  .frontpage-art {
     grid-column: 2;
     grid-row: 1 / 3;
     align-self: start;
-    display: block;
-    width: 100%;
-    height: auto;
-    filter: grayscale(1) contrast(1.15) brightness(1.1);
-    mix-blend-mode: multiply;
-    mask-image: radial-gradient(ellipse closest-side, #000 55%, transparent 100%);
   }
   @media (max-width: 600px) {
     .frontpage { display: flex; flex-direction: column; padding-top: 8px; }
-    .frontpage-illustration { width: 80%; max-width: 320px; align-self: center; margin-block: -8px 8px; }
+    .frontpage-art { width: 80%; max-width: 320px; align-self: center; margin-block: -8px 8px; }
   }
 </style>
