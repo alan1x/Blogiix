@@ -14,7 +14,7 @@ test('the left contents rail follows reading progress', async ({ page }, testInf
   await navigation.getByRole('link', { name: 'From angle to time', exact: true }).click();
   await expect(navigation.getByRole('link', { name: 'From angle to time', exact: true })).toHaveAttribute('aria-current', 'location');
   await expect.poll(async () => Number(await progress.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
-  await page.getByRole('link', { name: 'Article index', exact: true }).scrollIntoViewIfNeeded();
+  await page.getByRole('article').getByRole('link', { name: 'Back to articles', exact: true }).scrollIntoViewIfNeeded();
   await expect(progress).toHaveAttribute('aria-valuenow', '100');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

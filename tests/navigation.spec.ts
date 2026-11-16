@@ -24,7 +24,9 @@ test('compact navigation, numbered references and return to the index', async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.screenshot({ path: testInfo.outputPath('navigation.png'), fullPage: true, animations: 'disabled' });
-  await navigation.getByRole('link', { name: 'All articles', exact: true }).click();
+  const back = navigation.getByRole('link', { name: 'Back to articles', exact: true });
+  await expect(back).toHaveText('<');
+  await back.click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Thoughts and Notes');
 });
 

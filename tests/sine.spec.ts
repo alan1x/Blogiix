@@ -24,7 +24,7 @@ test('the sine animation can play, pause and explore the angle', async ({ page }
   await angle.fill('90');
   await page.screenshot({ path: testInfo.outputPath('sine.png'), fullPage: true });
   await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await page.getByRole('link', { name: 'Article index', exact: true }).scrollIntoViewIfNeeded();
+  await page.getByRole('article').getByRole('link', { name: 'Back to articles', exact: true }).scrollIntoViewIfNeeded();
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeEnabled();
   expect(errors).toEqual([]);
 });

@@ -16,6 +16,9 @@ test('the sketch has real transparency instead of a sky or ground background', a
 
 test('the bottom sketch is static and the text column sits on the left', async ({ page }) => {
   await page.goto('./');
+  const profile = page.getByRole('banner').getByRole('link', { name: 'GitHub profile of alan1x' });
+  await expect(profile).toHaveAttribute('href', 'https://github.com/alan1x');
+  expect((await profile.boundingBox())!.y).toBeLessThan(60);
   const sketch = page.getByRole('img', { name: 'Ink sketch of grass, a kid and birds' });
   await expect(sketch).toBeVisible();
   await expect.poll(() => sketch.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1199);

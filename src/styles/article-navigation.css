@@ -1,7 +1,6 @@
 html { scroll-behavior: smooth; }
 .shell.with-sidebar { width: min(100% - 248px, 76ch); margin-left: 224px; }
 .article-navigation { position: fixed; left: 16px; top: 12px; width: 180px; max-height: calc(100dvh - 24px); overflow-y: auto; padding: 4px; font-size: 14px; line-height: 1.4; }
-.index-link { display: inline-flex; align-items: center; min-height: 44px; }
 .article-navigation summary { cursor: pointer; padding-block: 8px; color: var(--ink); }
 .article-navigation summary:hover { color: var(--accent); }
 .article-navigation details[open] > nav, .article-navigation details[open] > ol { animation: disclose 160ms ease-out; }

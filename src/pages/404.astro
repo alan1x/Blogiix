@@ -7,6 +7,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <p class="eyebrow">404</p>
     <h1>This page is not in the notebook.</h1>
     <p>The link may have changed, or the article may not exist yet.</p>
-    <a href={import.meta.env.BASE_URL}>Back to all articles <span aria-hidden="true">→</span></a>
+    <a class="back-link" href={import.meta.env.BASE_URL} aria-label="Back to articles"><span aria-hidden="true">&lt;</span></a>
   </section>
 </BaseLayout>

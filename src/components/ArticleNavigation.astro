@@ -11,7 +11,7 @@ const sections = headings.filter(heading => heading.depth === 2 || heading.depth
 ---
 
 <aside class="article-navigation" aria-label="Article navigation">
-  <a class="index-link" href={`${import.meta.env.BASE_URL}#articles`}>All articles</a>
+  <a class="back-link" href={`${import.meta.env.BASE_URL}#articles`} aria-label="Back to articles"><span aria-hidden="true">&lt;</span></a>
   {sections.length > 0 && <details open>
     <summary>Contents</summary>
     <nav aria-label="Article sections" class="contents-list">
