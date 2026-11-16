@@ -1,4 +1,4 @@
 export const site = {
-  title: 'Mathematical notes',
+  title: 'Blogiix',
   description: 'A notebook of mathematical ideas to read, explore and understand step by step.',
 };
