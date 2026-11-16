@@ -78,8 +78,8 @@ const sections = headings.filter(heading => heading.depth === 2 || heading.depth
       scheduled = false;
       const readingLine = Math.min(innerHeight * 0.2, 120);
       const positions = sections.map(section => section.heading!.getBoundingClientRect().top);
-      let current = positions.findLastIndex(top => top <= readingLine);
-      if (article!.getBoundingClientRect().bottom <= innerHeight + 2) current = sections.length - 1;
+      const current = positions.findLastIndex(top => top <= readingLine);
+      const atEnd = article!.getBoundingClientRect().bottom <= innerHeight + 2;
       sections.forEach((section, index) => {
         if (index === current) section.link.setAttribute('aria-current', 'location');
         else section.link.removeAttribute('aria-current');
@@ -95,7 +95,7 @@ const sections = headings.filter(heading => heading.depth === 2 || heading.depth
         const fraction = next < sections.length ? Math.max(0, Math.min(1, (readingLine - positions[current]) / (positions[next] - positions[current]))) : 0;
         position = centers[current] + (next < sections.length ? (centers[next] - centers[current]) * fraction : 0);
       }
-      const value = length > 0 ? (position - start) / length : current >= 0 ? 1 : 0;
+      const value = atEnd ? 1 : length > 0 ? (position - start) / length : current >= 0 ? 1 : 0;
       contents!.style.setProperty('--track-start', `${start}px`);
       contents!.style.setProperty('--track-length', `${length}px`);
       contents!.style.setProperty('--reading-progress', String(value));
