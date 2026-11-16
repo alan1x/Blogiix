@@ -19,6 +19,11 @@ test('only the sky is removed and the original foreground pixels are preserved',
   }
 });
 
+test('the displayed derivative is transparent 4K WebP', async () => {
+  const metadata = await sharp('images/meadow-no-sky-4k.webp').metadata();
+  expect([metadata.width, metadata.height, metadata.hasAlpha, metadata.format]).toEqual([3840, 2160, true, 'webp']);
+});
+
 test('the bottom sketch is static and the text column sits on the left', async ({ page }) => {
   await page.goto('./');
   await expect(page).toHaveTitle('Blogiix');
@@ -33,7 +38,7 @@ test('the bottom sketch is static and the text column sits on the left', async (
   expect(Math.abs(profileBox.y + profileBox.height / 2 - titleBox.y - titleBox.height / 2)).toBeLessThan(4);
   const sketch = page.getByRole('img', { name: 'Ink sketch of grass, a kid and birds' });
   await expect(sketch).toBeVisible();
-  await expect.poll(() => sketch.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1199);
+  await expect.poll(() => sketch.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(3840);
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /landscape animation/ })).toHaveCount(0);
   expect(await sketch.evaluate(element => ({ mask: getComputedStyle(element).maskImage, filter: getComputedStyle(element).filter, animation: getComputedStyle(element).animationName }))).toEqual({ mask: 'none', filter: 'none', animation: 'none' });
@@ -44,8 +49,9 @@ test('the bottom sketch is static and the text column sits on the left', async (
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   const sketchBox = (await sketch.boundingBox())!;
   expect(sketchBox.width).toBeCloseTo(await page.evaluate(() => innerWidth), 0);
-  expect(sketchBox.height).toBeCloseTo(sketchBox.width * 672 / 1199, 0);
-  expect(sketchBox.y + sketchBox.height).toBeCloseTo(await page.evaluate(() => innerHeight), 0);
+  expect(sketchBox.height).toBeCloseTo(sketchBox.width * 2160 / 3840, 0);
+  const expectedBottom = await page.evaluate(() => innerHeight * (matchMedia('(min-width: 1051px)').matches ? 1.12 : 1));
+  expect(sketchBox.y + sketchBox.height).toBeCloseTo(expectedBottom, 0);
   await page.screenshot({ path: test.info().outputPath('home-sketch.png'), fullPage: true });
 });
 

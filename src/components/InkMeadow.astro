@@ -1,9 +1,13 @@
 ---
-import sketch from '../../images/meadow-no-sky.png';
+import sketch from '../../images/meadow-no-sky-4k.webp';
 ---
 
 <img class="ink-meadow" src={sketch.src} width={sketch.width} height={sketch.height} alt="Ink sketch of grass, a kid and birds" loading="lazy" decoding="async" />
 
 <style>
   .ink-meadow { position: absolute; right: 0; bottom: 0; display: block; width: 100%; height: auto; }
+  :global(html[data-theme="dark"]) .ink-meadow { filter: invert(1); }
+  @media (min-width: 1051px) {
+    .ink-meadow { bottom: -12dvh; }
+  }
 </style>

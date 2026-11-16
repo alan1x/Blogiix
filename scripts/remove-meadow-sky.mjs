@@ -60,3 +60,9 @@ for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
 }
 await sharp(pixels, { raw: { width, height, channels: 4 } }).png().toFile(output);
 console.log('Removed sky from the original image without changing RGB pixels.');
+await sharp(output)
+  .resize({ width: 3840, height: 2160, fit: 'contain', position: 'south', background: { r: 0, g: 0, b: 0, alpha: 0 }, kernel: 'lanczos3' })
+  .sharpen({ sigma: 0.5, m1: 0.5, m2: 1 })
+  .webp({ quality: 85, alphaQuality: 100, effort: 6 })
+  .toFile(fileURLToPath(new URL('../images/meadow-no-sky-4k.webp', import.meta.url)));
+console.log('Created compressed 3840 × 2160 resampled derivative.');
