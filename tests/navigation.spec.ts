@@ -25,7 +25,7 @@ test('compact navigation, numbered references and return to the index', async ({
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.screenshot({ path: testInfo.outputPath('navigation.png'), fullPage: true, animations: 'disabled' });
   await navigation.getByRole('link', { name: 'All articles', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mathematical notes');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Thoughts and Notes');
 });
 
 test('disclosures work with the keyboard and without JavaScript', async ({ browser, baseURL }) => {
