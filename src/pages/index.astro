@@ -1,6 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
-import InkScene from '../components/InkScene.astro';
+import InkMeadow from '../components/InkMeadow.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const articles = (await getCollection('articles', ({ data }) => !data.draft))
@@ -11,11 +11,9 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 ---
 
 <BaseLayout>
-  <div class="frontpage">
   <section class="introduction" aria-labelledby="intro-title">
     <h1 id="intro-title">Thoughts and Notes</h1>
   </section>
-  <div class="frontpage-art"><InkScene /></div>
   <section id="articles" class="article-index" aria-labelledby="intro-title">
     <ol class="article-list">
       {articles.map(article => (
@@ -30,20 +28,5 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
     </ol>
     {articles.length === 0 && <p class="empty-state">No articles yet. The first page is still waiting to be written.</p>}
   </section>
-  </div>
+  <InkMeadow slot="landscape" />
 </BaseLayout>
-
-<style>
-  .frontpage { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 20px; padding-top: 24px; }
-  .introduction { grid-column: 1; grid-row: 1; }
-  .article-index { grid-column: 1; grid-row: 2; }
-  .frontpage-art {
-    grid-column: 2;
-    grid-row: 1 / 3;
-    align-self: start;
-  }
-  @media (max-width: 600px) {
-    .frontpage { display: flex; flex-direction: column; padding-top: 8px; }
-    .frontpage-art { width: 80%; max-width: 320px; align-self: center; margin-block: -8px 8px; }
-  }
-</style>

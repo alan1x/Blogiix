@@ -7,11 +7,6 @@ test('the article renders mathematics and supports keyboard exploration', async 
     if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`);
   });
   await page.goto('./');
-  const illustration = page.getByRole('img', { name: 'A figure overlooking a cloud-filled coast, drawn in ink' });
-  await expect(illustration).toBeVisible();
-  const layers = illustration.locator('img');
-  await expect(layers).toHaveCount(4);
-  await expect.poll(() => layers.evaluateAll(images => images.every(image => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0))).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('home.png'), fullPage: true });
   await page.getByRole('link', { name: /One line, two ideas/ }).click();

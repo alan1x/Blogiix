@@ -1,0 +1,32 @@
+---
+import artwork from '../../images/ink-meadow.png';
+import mask from '../../images/ink-meadow-mask.png';
+---
+
+<div class="ink-meadow">
+  <figure role="img" aria-label="Ink landscape with wind-blown grass and birds">
+    <img src={artwork.src} width={artwork.width} height={artwork.height} alt="" loading="lazy" decoding="async" />
+    <canvas data-mask={mask.src} aria-hidden="true"></canvas>
+  </figure>
+  <button type="button" aria-label="Pause landscape animation" hidden>
+    <svg class="pause" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2h3v12H4zm5 0h3v12H9z" /></svg>
+    <svg class="play" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="m4 2 10 6-10 6z" /></svg>
+  </button>
+</div>
+
+<style>
+  .ink-meadow { position: relative; width: 100%; }
+  figure { position: relative; margin: 0; aspect-ratio: 1199 / 672; mix-blend-mode: multiply; mask-image: linear-gradient(transparent, #000 18%); }
+  img, canvas { display: block; width: 100%; height: 100%; }
+  canvas { position: absolute; inset: 0; visibility: hidden; }
+  canvas[data-ready] { visibility: visible; }
+  button { position: absolute; right: 16px; bottom: 16px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: #000; color: var(--paper); }
+  button:focus-visible { outline-color: var(--paper); }
+  button[hidden], button[data-playing="true"] .play, button[data-playing="false"] .pause { display: none; }
+</style>
+
+<script>
+  import { animateMeadow } from './visualizations/inkMeadow';
+  const meadow = document.querySelector<HTMLElement>('.ink-meadow');
+  if (meadow) animateMeadow(meadow).catch(error => console.warn('Ink landscape animation unavailable:', error));
+</script>
