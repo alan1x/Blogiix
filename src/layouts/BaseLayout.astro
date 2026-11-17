@@ -49,7 +49,9 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefin
         </svg>
       </a>
     </header>
-    <main id="main-content" class:list={['shell', { 'with-sidebar': articlePage }]} tabindex="-1"><slot /></main>
+    <main class:list={['shell', { 'with-sidebar': articlePage }]}>
+      <div id="main-content" tabindex="-1"><slot /></div>
+    </main>
     <div class="page-bottom">
     <slot name="landscape" />
     </div>

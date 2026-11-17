@@ -50,3 +50,12 @@ test('disclosures work with the keyboard and without JavaScript', async ({ brows
   await expect(page).toHaveURL(/#cite-1$/);
   await context.close();
 });
+
+test('the skip link focuses the main content without a tabindex on main', async ({ page }) => {
+  await page.goto('./');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('main-content');
+  expect(await page.locator('main').getAttribute('tabindex')).toBeNull();
+  await expect(page.locator('.skip-link')).not.toBeInViewport();
+});
