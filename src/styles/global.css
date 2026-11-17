@@ -37,7 +37,7 @@ body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; fon
 .frontpage .introduction { padding-right: 96px; }
 .frontpage .page-bottom { position: relative; flex: 1; min-height: 0; margin-top: 0; }
 .page-bottom { margin-top: auto; }
-.site-header { position: absolute; z-index: 2; top: 6px; right: 32px; display: flex; justify-content: flex-end; gap: 4px; }
+.site-header { position: absolute; z-index: 2; top: calc(6px + env(safe-area-inset-top, 0px)); right: 32px; display: flex; justify-content: flex-end; gap: 4px; }
 .site-header a, .theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--ink); }
 .theme-toggle { padding: 0; border: 0; background: transparent; }
 .theme-toggle[hidden], .theme-toggle .sun, [data-theme="dark"] .theme-toggle .moon { display: none; }
@@ -52,7 +52,7 @@ h1, h2, h3 { font-weight: 400; line-height: 1.2; }
 button, input { font: inherit; }
 button { cursor: pointer; }
 button:disabled, input:disabled { cursor: default; }
-.shell { width: min(100% - 64px, 76ch); margin-inline: 32px auto; }
+.shell { width: min(100% - 64px, 76ch); margin-inline: 32px auto; padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px); }
 .introduction { padding-block: 12px 8px; }
 .eyebrow { color: var(--muted); margin: 0 0 8px; }
 .introduction h1 { font-size: 28px; margin: 0 0 4px; }
@@ -81,7 +81,7 @@ button:disabled, input:disabled { cursor: default; }
 .prose :not(pre) > code { font-size: 0.85em; overflow-wrap: anywhere; }
 .prose .katex-display { overflow-x: auto; overflow-y: hidden; padding-block: 4px; margin-block: 12px; }
 .article-end { margin-top: 8px; }
-.skip-link { position: absolute; top: 12px; left: 12px; padding: 8px 16px; background: var(--paper); border: 1px solid var(--accent); z-index: 10; transform: translateY(-180%); font: 16px/1.5 var(--ui-font); }
+.skip-link { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 12px; padding: 8px 16px; background: var(--paper); border: 1px solid var(--accent); z-index: 10; transform: translateY(-180%); font: 16px/1.5 var(--ui-font); }
 .skip-link:focus { transform: translateY(0); }
 
 @media (max-width: 600px) {

@@ -37,6 +37,7 @@ test('the bottom sketch is static and the text column sits on the left', async (
   const titleBox = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
   expect(Math.abs(profileBox.y + profileBox.height / 2 - titleBox.y - titleBox.height / 2)).toBeLessThan(4);
   const sketch = page.getByRole('img', { name: 'Ink sketch of grass, a kid and birds' });
+  expect(await page.locator('meta[name="viewport"]').getAttribute('content')).toContain('viewport-fit=cover');
   await expect(sketch).toBeVisible();
   await expect.poll(() => sketch.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(3840);
   await expect(page.locator('canvas')).toHaveCount(0);
