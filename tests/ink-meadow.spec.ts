@@ -1,27 +1,38 @@
 import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
 
-test('only the sky is removed and the original foreground pixels are preserved', async () => {
-  const image = sharp('images/meadow-no-sky.png');
-  expect((await image.metadata()).hasAlpha).toBe(true);
-  const { data, info } = await image.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  expect([info.width, info.height]).toEqual([1199, 672]);
-  const original = await sharp('images/ink-meadow.png').ensureAlpha().raw().toBuffer();
-  for (const [x, y] of [[100, 100], [500, 50], [600, 100]]) {
-    expect(data[(y * info.width + x) * 4 + 3], `removed sky at ${x},${y}`).toBe(0);
-  }
-  for (const [x, y] of [[50, 340], [430, 350], [900, 500], [200, 294]]) {
-    const offset = (y * info.width + x) * 4;
-    expect([...data.subarray(offset, offset + 4)], `original foreground at ${x},${y}`).toEqual([...original.subarray(offset, offset + 4)]);
-  }
-  for (const [x, y] of [[870, 145], [855, 210], [1030, 48], [953, 143]]) {
-    expect(data[(y * info.width + x) * 4 + 3], `retained subject at ${x},${y}`).toBeGreaterThan(200);
-  }
-});
-
-test('the displayed derivative is transparent 4K WebP', async () => {
+test('the displayed derivative removes the cloudy sky and keeps the subjects', async () => {
   const metadata = await sharp('images/meadow-no-sky-4k.webp').metadata();
   expect([metadata.width, metadata.height, metadata.hasAlpha, metadata.format]).toEqual([3840, 2160, true, 'webp']);
+
+  const { data, info } = await sharp('images/meadow-no-sky-4k.webp').ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const scale = 3840 / 4796;
+  const padY = 2160 - Math.round(2688 * scale);
+  const xScale = 3840 / 1199;
+  const yScale = (2688 * scale) / 672;
+
+  // The left half of the sky carries the cloud hatching; none of it may survive.
+  const [left, top] = [Math.round(0.02 * 1199 * xScale), padY + Math.round(0.02 * 672 * yScale)];
+  const [right, bottom] = [Math.round(0.55 * 1199 * xScale), padY + Math.round(0.35 * 672 * yScale)];
+  let opaque = 0;
+  for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) {
+    if (data[(y * info.width + x) * 4 + 3] !== 0) opaque++;
+  }
+  expect(opaque).toBe(0);
+  const source = await sharp('images/01-ink-meadow_4k.png').greyscale().raw().toBuffer({ resolveWithObject: true });
+  let cloudy = 0;
+  for (let y = 0; y < Math.floor(0.35 * 2688); y += 2) for (let x = 0; x < Math.floor(0.55 * 4796); x += 2) {
+    if (source.data[y * source.info.width + x] < 128) cloudy++;
+  }
+  expect(cloudy).toBeGreaterThan(1000);
+
+  for (const [x, y] of [[872, 150], [855, 250], [1030, 48], [953, 143], [750, 187], [430, 350], [845, 500], [200, 294]]) {
+    const index = (padY + Math.round(y * yScale)) * info.width + Math.round(x * xScale);
+    const [red, green, blue, alpha] = data.subarray(index * 4, index * 4 + 4);
+    const ink = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    expect(alpha, `retained subject at ${x},${y}`).toBe(255);
+    expect(ink, `preserved ink at ${x},${y}`).toBeLessThan(128);
+  }
 });
 
 test('the bottom sketch is static and the text column sits on the left', async ({ page }) => {
@@ -51,7 +62,7 @@ test('the bottom sketch is static and the text column sits on the left', async (
   const sketchBox = (await sketch.boundingBox())!;
   expect(sketchBox.width).toBeCloseTo(await page.evaluate(() => innerWidth), 0);
   expect(sketchBox.height).toBeCloseTo(sketchBox.width * 2160 / 3840, 0);
-  const expectedBottom = await page.evaluate(() => innerHeight * (matchMedia('(min-width: 1051px)').matches ? 1.12 : 1));
+  const expectedBottom = await page.evaluate(() => innerHeight * (matchMedia('(min-width: 1051px)').matches ? 1.36 : 1));
   expect(sketchBox.y + sketchBox.height).toBeCloseTo(expectedBottom, 0);
   await page.screenshot({ path: test.info().outputPath('home-sketch.png'), fullPage: true });
 });
