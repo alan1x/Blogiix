@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
 
 test('the displayed derivative removes the cloudy sky and keeps the subjects', async () => {
-  const metadata = await sharp('images/meadow-no-sky-4k.webp').metadata();
+  const metadata = await sharp('images/meadow-no-sky-4k-v2.webp').metadata();
   expect([metadata.width, metadata.height, metadata.hasAlpha, metadata.format]).toEqual([3840, 2160, true, 'webp']);
 
-  const { data, info } = await sharp('images/meadow-no-sky-4k.webp').ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp('images/meadow-no-sky-4k-v2.webp').ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const scale = 3840 / 4796;
   const padY = 2160 - Math.round(2688 * scale);
   const xScale = 3840 / 1199;
@@ -26,7 +26,7 @@ test('the displayed derivative removes the cloudy sky and keeps the subjects', a
   }
   expect(cloudy).toBeGreaterThan(1000);
 
-  for (const [x, y] of [[872, 150], [855, 250], [1030, 48], [953, 143], [750, 187], [430, 350], [845, 500], [200, 294]]) {
+  for (const [x, y] of [[872, 150], [855, 250], [1030, 48], [953, 143], [430, 350], [845, 500], [200, 294]]) {
     const index = (padY + Math.round(y * yScale)) * info.width + Math.round(x * xScale);
     const [red, green, blue, alpha] = data.subarray(index * 4, index * 4 + 4);
     const ink = 0.2126 * red + 0.7152 * green + 0.0722 * blue;

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 const source = fileURLToPath(new URL('../images/01-ink-meadow_4k.png', import.meta.url));
-const output = fileURLToPath(new URL('../images/meadow-no-sky-4k.webp', import.meta.url));
+const output = fileURLToPath(new URL('../images/meadow-no-sky-4k-v2.webp', import.meta.url));
 const { data: pixels, info: { width, height } } = await sharp(source).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
 const ink = await sharp(source).removeAlpha().greyscale().raw().toBuffer();
 assert.equal(width, 4796);
@@ -57,7 +57,9 @@ const kidPathBase = `M870 121 Q852 123 851 141 L852 153 L860 165 L855 173 L839 1
   L886 175 L883 169 L893 153 L896 137 L890 126 Z`;
 const kidPath = kidPathBase.replace(/-?\d+(?:\.\d+)?/g, value => String(Math.round(Number(value) * scale)));
 const kid = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><path fill="white" d="${kidPath}"/></svg>`)).ensureAlpha().raw().toBuffer();
-const birds = [[974, 14, 1098, 73], [934, 121, 980, 162], [982, 111, 1013, 134], [733, 180, 768, 195]]
+// The small bird at (733,180)-(768,195) is intentionally dropped: it is the
+// stray mark below the horizon that should not survive the sky removal.
+const birds = [[974, 14, 1098, 73], [934, 121, 980, 162], [982, 111, 1013, 134]]
   .map(([left, top, right, bottom]) => [left, top, right, bottom].map(value => Math.round(value * scale)));
 for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
   const index = y * width + x;
