@@ -3,6 +3,10 @@
 @import '@fontsource/stix-two-text/latin-400-italic.css';
 @import '@fontsource/stix-two-text/latin-700.css';
 
+/* The page still scrolls; the viewport scrollbar is just invisible. */
+html { scrollbar-width: none; -ms-overflow-style: none; }
+html::-webkit-scrollbar { width: 0; height: 0; display: none; }
+
 :root {
   color-scheme: light;
   --paper: #fff;
