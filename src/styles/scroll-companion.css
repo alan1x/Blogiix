@@ -10,4 +10,7 @@
   .shell.with-sidebar:has(.scroll-companion) { width: calc(100% - 288px); }
   .reading-layout:has(.scroll-companion) { display: grid; grid-template-columns: minmax(0, 76ch) minmax(0, 1fr); gap: 32px; }
   .reading-layout:has(.scroll-companion) .article { min-width: 0; }
+  /* Center the figure in the viewport; safe keeps tall figures scrollable from their top. */
+  .scroll-companion { height: calc(100dvh - 80px); display: flex; flex-direction: column; justify-content: safe center; }
+  .scroll-companion > * { width: 100%; max-width: 640px; margin-inline: auto; }
 }
