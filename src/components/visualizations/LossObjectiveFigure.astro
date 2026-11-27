@@ -1,0 +1,56 @@
+---
+interface Props { kind: 'equivalence' | 'regression' | 'logits' }
+const { kind } = Astro.props;
+const entropy = -0.7 * Math.log(0.7) - 0.3 * Math.log(0.3);
+const graphs = {
+  equivalence: {
+    title: 'The same minimum, a constant apart',
+    xMin: 0.01, xMax: 0.99, yMax: 3.5,
+    xLabel: 'Assumed probability q', yLabel: 'Cost (nats)',
+    labels: ['Cross-entropy', 'Forward KL'],
+    curves: [(q: number) => -0.7 * Math.log(q) - 0.3 * Math.log(1 - q), (q: number) => -0.7 * Math.log(q) - 0.3 * Math.log(1 - q) - entropy],
+    caption: 'Reality is Bernoulli with p = 0.7. Both curves reach their minimum at q = 0.7; their vertical gap is the fixed entropy H(p) ≈ 0.611 nats.',
+  },
+  regression: {
+    title: 'Two assumptions, two penalties',
+    xMin: -3, xMax: 3, yMax: 9,
+    xLabel: 'Residual: prediction − observation', yLabel: 'Penalty',
+    labels: ['Squared error', 'Absolute error'],
+    curves: [(r: number) => r * r, (r: number) => Math.abs(r)],
+    caption: 'Gaussian noise gives squared error; Laplace noise gives absolute error, after removing fixed constants. Far from zero, the quadratic penalty grows faster.',
+  },
+  logits: {
+    title: 'Stable loss from raw logits',
+    xMin: -12, xMax: 12, yMax: 13,
+    xLabel: 'Wrong-class logit − target logit', yLabel: 'Loss (nats)',
+    labels: ['Binary categorical cross-entropy'],
+    curves: [(gap: number) => Math.max(gap, 0) + Math.log1p(Math.exp(-Math.abs(gap)))],
+    caption: 'For two classes, stable cross-entropy is max(d, 0) + ln(1 + exp(−|d|)). Confident mistakes increase the loss almost linearly, without first computing tiny probabilities.',
+  },
+};
+const graph = graphs[kind];
+const toX = (x: number) => 52 + (x - graph.xMin) / (graph.xMax - graph.xMin) * 404;
+const toY = (y: number) => 270 - y / graph.yMax * 220;
+const paths = graph.curves.map(fn => Array.from({ length: 201 }, (_, i) => {
+  const x = graph.xMin + i / 200 * (graph.xMax - graph.xMin);
+  return `${i === 0 ? 'M' : 'L'}${toX(x).toFixed(2)},${toY(fn(x)).toFixed(2)}`;
+}).join(' '));
+---
+
+<figure class="explorer objective-figure">
+  <div class="explorer-header"><span class="explorer-equation">{graph.title}</span></div>
+  <svg viewBox="0 0 480 335" role="img" aria-label={graph.title}>
+    <desc>{graph.caption}</desc>
+    {[0, 0.5, 1].map(fraction => <g>
+      <line class="plot-grid" x1="52" x2="456" y1={toY(fraction * graph.yMax)} y2={toY(fraction * graph.yMax)} />
+      <text x="42" y={toY(fraction * graph.yMax) + 5} text-anchor="end">{(fraction * graph.yMax).toFixed(1)}</text>
+    </g>)}
+    <line class="plot-axis" x1="52" x2="456" y1="270" y2="270" />
+    {[graph.xMin, (graph.xMin + graph.xMax) / 2, graph.xMax].map(x => <text x={toX(x)} y="295" text-anchor="middle">{Number(x.toFixed(2))}</text>)}
+    <text x="52" y="30">{graph.yLabel}</text>
+    <text x="254" y="325" text-anchor="middle">{graph.xLabel}</text>
+    {paths.map((path, i) => <path d={path} fill="none" stroke={i === 0 ? 'var(--ink)' : 'var(--muted)'} stroke-width="2.5" stroke-dasharray={i === 0 ? undefined : '7 5'} />)}
+  </svg>
+  <div class="objective-legend">{graph.labels.map(label => <span>{label}</span>)}</div>
+  <figcaption>{graph.caption}</figcaption>
+</figure>

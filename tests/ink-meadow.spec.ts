@@ -75,13 +75,26 @@ test('the same sketch works without JavaScript', async ({ browser, baseURL }) =>
   await context.close();
 });
 
-test('the fixed homepage fits small portrait and landscape windows', async ({ page }) => {
+test('all articles remain reachable in small portrait and landscape windows', async ({ page }) => {
   for (const viewport of [{ width: 320, height: 568 }, { width: 640, height: 360 }]) {
     await page.setViewportSize(viewport);
     await page.goto('./');
-    const content = (await page.getByRole('main').boundingBox())!;
-    expect(content.y + content.height).toBeLessThan(viewport.height);
-    expect((await page.getByRole('img', { name: 'Ink sketch of grass, a kid and birds' }).boundingBox())!.height).toBeGreaterThan(0);
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(viewport.height);
+    const lastArticle = page.locator('.article-list a').last();
+    const title = await lastArticle.innerText();
+    await lastArticle.scrollIntoViewIfNeeded();
+    await expect(lastArticle).toBeInViewport({ ratio: 1 });
+    await lastArticle.click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
   }
+});
+
+test('the homepage can grow without clipping the article list', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('.article-list').evaluate(list => {
+    const article = list.lastElementChild!;
+    for (let index = 0; index < 12; index++) list.append(article.cloneNode(true));
+  });
+  const lastArticle = page.locator('.article-list a').last();
+  await lastArticle.scrollIntoViewIfNeeded();
+  await expect(lastArticle).toBeInViewport({ ratio: 1 });
 });

@@ -36,10 +36,9 @@ html::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; font-size: 17px; line-height: 1.4; }
-.frontpage { position: fixed; inset: 0; height: 100dvh; min-height: 0; overflow: hidden; }
 .frontpage main { position: relative; z-index: 1; flex-shrink: 0; background: var(--paper); }
 .frontpage .introduction { padding-right: 96px; }
-.frontpage .page-bottom { position: relative; flex: 1; min-height: 0; margin-top: 0; }
+.frontpage .page-bottom { position: relative; flex: 1; min-height: 0; margin-top: 0; overflow: clip; }
 .page-bottom { margin-top: auto; }
 .site-header { position: absolute; z-index: 2; top: calc(6px + env(safe-area-inset-top, 0px)); right: 32px; display: flex; justify-content: flex-end; gap: 4px; }
 .site-header a, .theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--ink); }
