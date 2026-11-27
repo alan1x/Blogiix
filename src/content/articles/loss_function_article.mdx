@@ -1,17 +1,165 @@
 ---
-title: "Almost all the loss function are the same [Change title]"
-description: "Loss functions equivalences in Deep learning"
+title: "Loss functions: different problems, the same equation"
+description: "How compression and curve-fitting meet in cross-entropy, KL divergence, and maximum likelihood—and when their equivalence breaks."
 date: 2026-11-17
 draft: false
+references:
+  - title: "PyTorch: CrossEntropyLoss"
+    url: "https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html"
+  - title: "PyTorch: BCEWithLogitsLoss"
+    url: "https://docs.pytorch.org/docs/stable/generated/torch.nn.BCEWithLogitsLoss.html"
 ---
 
+import LossExplorer from '../../components/visualizations/LossExplorer';
+import LossObjectiveFigure from '../../components/visualizations/LossObjectiveFigure.astro';
+import ScrollCompanion from '../../components/ScrollCompanion.astro';
+import directionFigure from '../../assets/loss-functions/kl-direction.svg';
 
-## An idea to explore
+## A weather report under the ocean
 
-Introduce notation after explaining what it represents:
+Imagine paying for every bit sent through an undersea telegraph cable. Each morning, a coastal station transmits one of three reports: sunny, rain, storm. Your job is to make those messages cheap.
+
+You assign short codes to common weather and longer codes to rare weather. If your assumed probabilities are $q$, the ideal length for a report $x$ is $-\log_2 q(x)$ bits. A likely event costs little; an unexpected storm costs more. This quantity measures **surprise**. Actual codes need whole bits, but coding long sequences lets their average approach this ideal.
+
+There is a catch: the weather does not follow your assumptions. Nature generates reports according to another distribution, $p$. Suppose sunny days arrive more often than expected. Your code keeps paying for supposedly rare messages. Averaged over reality, its ideal cost is $H_2(p,q)=-\sum_x p(x)\log_2 q(x)$: cross-entropy in bits.
+
+In the figure, sunshine occurs on sixty percent of days, but your code budgets for thirty percent. You save bits on storms that rarely arrive and waste them on sunshine that arrives constantly. What matters is the total bill, weighted by actual frequency.
+
+An engineer choosing a code and a statistician fitting observations now face the same question: which probability assignment makes the events that actually happen least surprising? One counts transmission costs; the other measures evidence for a proposed explanation. Both pay a logarithmic penalty for misplaced confidence.
+
+<div data-companion-section="a-weather-report-under-the-ocean">
+  <LossExplorer client:load />
+</div>
+
+The shaded gap is wasted bandwidth: the extra average cost of using $q$ instead of $p$. That gap bridges compression and curve-fitting. From here onward, natural logarithms measure costs in **nats**; changing the base only rescales them.
+
+## The algebraic collapse
+
+Let $q_\theta$ be a distribution adjustable through parameters $\theta$. Forward KL divergence measures the mismatch from reality to our proposal:
 
 $$
-f(x) = x^2 + \gamma
+\begin{aligned}
+D_{\mathrm{KL}}(p\Vert q_\theta)
+&=\sum_x p(x)\ln\frac{p(x)}{q_\theta(x)}\\
+&=\sum_x p(x)\ln p(x)-\sum_x p(x)\ln q_\theta(x)\\
+&=H(p,q_\theta)-H(p).
+\end{aligned}
 $$
 
+Here $H(p)=-\sum_x p(x)\ln p(x)$ is nature's entropy: the ideal compression cost when the code matches reality. Cross-entropy includes this unavoidable cost plus our mismatch. Improving the code removes only the latter.
 
+Keep $p$ fixed. It contains no trainable parameters, so, whenever these derivatives exist:
+
+$$
+\begin{aligned}
+\nabla_\theta p(x)&=0,\\
+\nabla_\theta H(p)&=-\nabla_\theta\sum_x p(x)\ln p(x)=0,\\
+\nabla_\theta D_{\mathrm{KL}}(p\Vert q_\theta)&=\nabla_\theta H(p,q_\theta).
+\end{aligned}
+$$
+
+The objectives have identical gradients and minimizers; their values differ by a constant. Assume $q_\theta$ assigns positive probability wherever $p$ does. Denying a possible event entirely incurs infinite cost.
+
+<div data-companion-section="the-algebraic-collapse">
+  <LossObjectiveFigure kind="equivalence" />
+</div>
+
+We rarely know $p$. Instead, take independent observations $x_1,\ldots,x_N$ from it and estimate the expectation by their average:
+
+$$
+\begin{aligned}
+\arg\min_\theta\left[-\frac1N\sum_{i=1}^N\ln q_\theta(x_i)\right]
+&=\arg\max_\theta\sum_{i=1}^N\ln q_\theta(x_i)\\
+&=\arg\max_\theta\prod_{i=1}^N q_\theta(x_i).
+\end{aligned}
+$$
+
+The final expression is maximum likelihood: choose parameters making the observed sample most probable. Logarithms preserve ordering and turn products into sums; the minus sign turns maximization into minimization. It changes the optimization convention, not the probability model.
+
+This is also practical. Multiplying ten thousand modest probabilities can underflow to zero. Summing logarithms preserves useful differences, and the minus sign lets a descent optimizer follow them downhill.
+
+Forward KL and cross-entropy are exactly equivalent objectives for fixed $p$; empirical negative log-likelihood estimates that population objective. A finite dataset does not reveal nature's distribution exactly.
+
+Notice whose confidence gets judged: the candidate distribution's, on observations supplied by reality. We do not ask whether the model likes its own samples. That distinction will matter when we reverse KL's arguments.
+
+## One principle, many masks
+
+Replace weather categories with a real-valued measurement $y$ at input $x$. A curve $\mu_\theta(x)$ predicts its center. To turn curve-fitting into probability, specify how observations scatter around that curve.
+
+For continuous measurements, likelihood uses densities rather than point probabilities. A density can exceed one; its integral over a range gives a probability. The logarithmic optimization still works because it compares candidate explanations for the same observed values.
+
+Assume Gaussian noise with fixed variance $\sigma^2$. Substituting its density into the same negative logarithm gives:
+
+$$
+\begin{aligned}
+q_\theta(y\mid x)
+&=\frac{1}{\sqrt{2\pi\sigma^2}}
+\exp\left[-\frac{(y-\mu_\theta(x))^2}{2\sigma^2}\right],\\
+-\ln q_\theta(y\mid x)
+&=\frac{(y-\mu_\theta(x))^2}{2\sigma^2}
++\ln\sqrt{2\pi\sigma^2}.
+\end{aligned}
+$$
+
+Average over observations. The second term is constant in $\theta$; the first is a positive constant times mean squared error. Removing those constants preserves the minimizer. **MSE is Gaussian maximum likelihood with fixed variance.** The scale factor changes gradient magnitudes, so identical minimizers need not mean identical training trajectories.
+
+Swap the Gaussian for a Laplace density, $q_\theta(y\mid x)=(2b)^{-1}\exp(-|y-\mu_\theta(x)|/b)$, with fixed scale $b$. Its negative log is $|y-\mu_\theta(x)|/b+\ln(2b)$; averaging and dropping constants yields MAE.
+
+Squared error behaves like spring energy: its restoring force grows with displacement. Absolute error resembles a pulley under constant tension: away from zero, a large residual pulls no harder than a small one. MAE is therefore less sensitive to extreme observations.
+
+<div data-companion-section="one-principle-many-masks">
+  <LossObjectiveFigure kind="regression" />
+</div>
+
+These assumptions have consequences. Learn the variance or scale and its logarithmic normalization term must stay. Add regularization and the objective is no longer pure maximum likelihood. The equivalence identifies exactly which choices we made.
+
+## The catch: direction matters
+
+Reverse the arguments: $D_{\mathrm{KL}}(q\Vert p)$ averages $\ln(q/p)$ under $q$, not $p$. The previous cancellation fails because the entropy term now belongs to the adjustable distribution.
+
+Picture two well-separated peaks in $p$, but restrict $q$ to a single Gaussian.
+
+<div data-companion-section="the-catch-direction-matters">
+  <figure class="explorer direction-figure">
+    <div class="explorer-header"><span class="explorer-equation">Forward and reverse KL</span></div>
+    <img src={directionFigure.src} width="960" height="480" alt="Numerically fitted single Gaussians approximate a two-peaked target. Forward KL spans both peaks with its mean in the valley; reverse KL concentrates around one peak." />
+    <figcaption>A single Gaussian must compromise: forward KL covers both peaks, while reverse KL favors one of these well-separated peaks.</figcaption>
+  </figure>
+</div>
+
+Forward KL asks whether $q$ explains every place reality visits. Where $p$ has mass, driving $q$ toward zero makes the penalty diverge. The best Gaussian matches the target's mean and variance, spanning both peaks. Its center lands in the valley, where few observations occur: **mass-covering** can produce an unrepresentative average.
+
+Reverse KL asks whether places $q$ visits are plausible under $p$. Valley mass is expensive when $p$ is tiny there; if $p$ is zero on a region with positive $q$ mass, divergence is infinite. For widely separated peaks, concentrating near one can be cheaper than covering both.
+
+This **mode-seeking** behavior is a tendency under restricted model families, not a universal theorem. If $q$ can represent $p$ exactly, both directions reach zero at $q=p$. Direction matters when approximation forces a compromise.
+
+## The PyTorch reality check
+
+The practical trap is applying softmax before `nn.CrossEntropyLoss`. This loss expects **raw logits**, not input probabilities; it applies log-softmax internally. Passing probabilities makes it normalize them again, changing the objective. See the [PyTorch documentation](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html).
+
+For target class $y$, the loss is $-z_y+\operatorname{LSE}(z)$. Compute log-sum-exp as $m+\ln\sum_j e^{z_j-m}$, with $m=\max_j z_j$. Shifted exponents cannot overflow; the sum contains $e^0=1$. Tiny terms may underflow harmlessly. We avoid taking the logarithm of a rounded-to-zero probability, which gives negative infinity, not automatically NaN.
+
+<div data-companion-section="the-pytorch-reality-check">
+  <LossObjectiveFigure kind="logits" />
+</div>
+
+```python
+import torch
+from torch import nn
+
+logits = torch.tensor([[1000.0, -1000.0]])
+target = torch.tensor([1])  # integer class index
+loss = nn.CrossEntropyLoss()(logits, target)
+assert torch.isfinite(loss) and loss.item() == 2000.0
+```
+
+The binary counterpart, [`BCEWithLogitsLoss`](https://docs.pytorch.org/docs/stable/generated/torch.nn.BCEWithLogitsLoss.html), combines sigmoid and binary cross-entropy for stability. These defaults translate likelihoods into familiar objectives; regression equivalences assume fixed noise scales:
+
+| Distribution | Objective, up to fixed constants | PyTorch class |
+| --- | --- | --- |
+| Categorical | Cross-entropy / negative log-likelihood | `nn.CrossEntropyLoss` |
+| Bernoulli | Binary cross-entropy | `nn.BCEWithLogitsLoss` |
+| Gaussian | Mean squared error | `nn.MSELoss` |
+| Laplace | Mean absolute error | `nn.L1Loss` |
+
+<ScrollCompanion />

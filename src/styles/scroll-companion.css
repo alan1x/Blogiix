@@ -1,0 +1,13 @@
+.scroll-companion[hidden], [data-companion-section][hidden] { display: none; }
+.scroll-companion { min-width: 0; position: sticky; top: 64px; align-self: start; max-height: calc(100dvh - 80px); overflow-y: auto; scrollbar-width: thin; }
+.scroll-companion .explorer { margin-top: 0; }
+.objective-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-block: 8px; font-size: 15px; }
+.objective-legend span::before { content: ''; display: inline-block; width: 24px; border-top: 2px solid var(--ink); margin-right: 6px; vertical-align: middle; }
+.objective-legend span + span::before { border-top-style: dashed; border-color: var(--muted); }
+.objective-figure svg text { fill: var(--muted); font: 15px var(--ui-font); }
+.direction-figure img { display: block; width: 100%; height: auto; }
+@media (min-width: 1250px) {
+  .shell.with-sidebar:has(.scroll-companion) { width: calc(100% - 256px); }
+  .reading-layout:has(.scroll-companion) { display: grid; grid-template-columns: minmax(0, 76ch) minmax(0, 1fr); gap: 32px; }
+  .reading-layout:has(.scroll-companion) .article { min-width: 0; }
+}

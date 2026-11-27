@@ -78,8 +78,8 @@ const sections = headings.filter(heading => heading.depth === 2 || heading.depth
       scheduled = false;
       const readingLine = Math.min(innerHeight * 0.2, 120);
       const positions = sections.map(section => section.heading!.getBoundingClientRect().top);
-      const current = positions.findLastIndex(top => top <= readingLine);
       const atEnd = article!.getBoundingClientRect().bottom <= innerHeight + 2;
+      const current = positions.findLastIndex(top => top <= (atEnd ? innerHeight / 2 : readingLine));
       sections.forEach((section, index) => {
         if (index === current) section.link.setAttribute('aria-current', 'location');
         else section.link.removeAttribute('aria-current');

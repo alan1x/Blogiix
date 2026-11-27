@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('compact navigation, numbered references and return to the index', async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./articles/a-wave-hidden-in-a-circle/');
   const navigation = page.getByRole('complementary', { name: 'Article navigation' });
   const contents = navigation.locator('details').filter({ has: page.locator('summary', { hasText: 'Contents' }) });

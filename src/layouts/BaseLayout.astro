@@ -31,7 +31,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefin
     </script>
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content={title ? 'article' : 'website'} />
+    <meta property="og:type" content={articlePage ? 'article' : 'website'} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/png" sizes="64x64" href={`${import.meta.env.BASE_URL}favicon.png`} />
     <title>{pageTitle}</title>
@@ -68,7 +68,16 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefin
     }
     updateToggle();
     toggle.hidden = false;
+    const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+    function followSystemTheme(event: MediaQueryListEvent) {
+      document.documentElement.dataset.theme = event.matches ? 'dark' : 'light';
+      updateToggle();
+    }
+    let saved;
+    try { saved = localStorage.getItem('theme'); } catch {}
+    if (saved !== 'light' && saved !== 'dark') systemTheme.addEventListener('change', followSystemTheme);
     toggle.addEventListener('click', () => {
+      systemTheme.removeEventListener('change', followSystemTheme);
       const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
       document.documentElement.dataset.theme = theme;
       try { localStorage.setItem('theme', theme); } catch {}

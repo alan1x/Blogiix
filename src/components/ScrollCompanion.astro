@@ -1,0 +1,40 @@
+---
+import '../styles/scroll-companion.css';
+---
+
+<aside class="scroll-companion" aria-label="Section illustration" hidden></aside>
+
+<script>
+  const companion = document.querySelector<HTMLElement>('.scroll-companion');
+  const layout = document.querySelector<HTMLElement>('.reading-layout');
+  const navigation = document.querySelector('.section-list');
+  if (companion && layout && navigation) {
+    const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-companion-section]'));
+    const homes = panels.map(panel => {
+      const marker = document.createComment('Inline illustration');
+      panel.before(marker);
+      return marker;
+    });
+    const wide = matchMedia('(min-width: 1250px)');
+    layout.append(companion);
+
+    function updatePanel() {
+      const current = navigation!.querySelector<HTMLAnchorElement>('[aria-current="location"]');
+      const section = current?.hash.slice(1) ?? panels[0]?.dataset.companionSection;
+      panels.forEach(panel => { panel.hidden = wide.matches && panel.dataset.companionSection !== section; });
+    }
+
+    function updateLayout() {
+      companion!.hidden = !wide.matches;
+      panels.forEach((panel, index) => {
+        if (wide.matches) companion!.append(panel);
+        else homes[index].after(panel);
+      });
+      updatePanel();
+    }
+
+    new MutationObserver(updatePanel).observe(navigation, { subtree: true, attributes: true, attributeFilter: ['aria-current'] });
+    wide.addEventListener('change', updateLayout);
+    updateLayout();
+  }
+</script>

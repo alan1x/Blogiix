@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
 
+test('only articles use the article Open Graph type', async ({ page }) => {
+  for (const [path, type] of [['./', 'website'], ['./articles/one-line-two-ideas/', 'article'], ['./404.html', 'website']]) {
+    await page.goto(path);
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', type);
+  }
+});
+
 test('the article renders mathematics and supports keyboard exploration', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
