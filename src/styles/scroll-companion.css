@@ -7,7 +7,7 @@
 .objective-figure svg text { fill: var(--muted); font: 15px var(--ui-font); }
 .direction-figure img { display: block; width: 100%; height: auto; }
 @media (min-width: 1250px) {
-  .shell.with-sidebar:has(.scroll-companion) { width: calc(100% - 256px); }
+  .shell.with-sidebar:has(.scroll-companion) { width: calc(100% - 288px); }
   .reading-layout:has(.scroll-companion) { display: grid; grid-template-columns: minmax(0, 76ch) minmax(0, 1fr); gap: 32px; }
   .reading-layout:has(.scroll-companion) .article { min-width: 0; }
 }
