@@ -8,21 +8,9 @@
 }
 .explorer-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
 .explorer-equation { font-family: var(--body-font); font-size: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--accent); }
-.explorer-coordinates { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .explorer svg { display: block; width: 100%; height: auto; overflow: visible; }
 .plot-grid { stroke: var(--line); stroke-width: 0.6; }
 .plot-axis { stroke: var(--muted); stroke-width: 1; }
-.plot-tick { fill: var(--muted); font: 12px var(--ui-font); }
-.plot-line { fill: none; stroke: var(--accent); stroke-width: 3; }
-.plot-guide { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 5; }
-.plot-point { cursor: grab; touch-action: none; outline: none; }
-.plot-point:active { cursor: grabbing; }
-.plot-point .point-halo { fill: transparent; stroke: transparent; stroke-width: 2; }
-.plot-point:hover .point-halo { fill: var(--highlight); }
-.plot-point:focus-visible .point-halo { stroke: var(--accent); stroke-dasharray: 3 3; }
-.plot-point:focus-visible { outline: none; }
-.point-hit { fill: transparent; }
-.point-dot { fill: var(--accent); stroke: var(--paper); stroke-width: 3; }
 .explorer-controls { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; margin: 0 0 4px; }
 .explorer-control label { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
 .explorer-control output { font-variant-numeric: tabular-nums; color: var(--accent); }
@@ -32,18 +20,8 @@
 .explorer button:disabled { opacity: 0.65; }
 .explorer figcaption { margin: 0; color: var(--muted); font: 14px/1.35 var(--ui-font); }
 .explorer noscript { display: block; margin-top: 8px; color: var(--muted); font-size: 14px; }
-.sine-diagram { display: grid; grid-template-columns: 240fr 400fr; align-items: center; gap: 8px; margin-block: 4px; }
-.sine-label { font: 14px/1.35 var(--ui-font); color: var(--muted); text-align: center; margin: 4px 0 0; }
-.sine-circle, .sine-reference { fill: none; stroke: var(--line); stroke-width: 2; }
-.sine-controls { grid-template-columns: 1fr auto auto; }
 
 @media (max-width: 600px) {
-  .point-hit { r: 50px; }
   .explorer-controls { grid-template-columns: 1fr 1fr; gap: 4px 12px; }
   .explorer button { justify-self: start; grid-column: 1 / -1; }
-  .sine-diagram { grid-template-columns: 1fr; gap: 0; }
-  .sine-diagram > :first-child { width: min(100%, 160px); margin-inline: auto; }
-  .sine-controls { grid-template-columns: 1fr 1fr; }
-  .sine-controls .explorer-control { grid-column: 1 / -1; }
-  .sine-controls button { grid-column: auto; }
 }

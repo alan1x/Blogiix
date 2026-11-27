@@ -10,11 +10,11 @@ test('theme selection persists across articles and reloads', async ({ page }) =>
   await expect(page.locator('body')).toHaveCSS('color', 'rgb(255, 255, 255)');
   await expect(page.locator('.ink-meadow')).toHaveCSS('filter', 'invert(1)');
   await page.screenshot({ path: test.info().outputPath('dark-home.png') });
-  await page.getByRole('link', { name: 'One line, two ideas' }).click();
+  await page.getByRole('link', { name: 'Loss functions: different problems, the same equation' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('.plot-line')).toHaveCSS('stroke', 'rgb(255, 255, 255)');
+  await expect(page.locator('body')).toHaveCSS('color', 'rgb(255, 255, 255)');
   await toggle.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(255, 255, 255)');

@@ -40,7 +40,7 @@ test('the bottom sketch is static and the text column sits on the left', async (
   await expect(page).toHaveTitle('Blogiix');
   await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(page.locator('body')).toHaveCSS('color', 'rgb(0, 0, 0)');
-  await expect(page.getByRole('link', { name: 'A wave hidden in a circle' })).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(page.getByRole('link', { name: 'Loss functions: different problems, the same equation' })).toHaveCSS('color', 'rgb(0, 0, 0)');
   const profile = page.getByRole('banner').getByRole('link', { name: 'GitHub profile of alan1x' });
   await expect(profile).toHaveAttribute('href', 'https://github.com/alan1x');
   expect((await profile.boundingBox())!.y).toBeLessThan(60);
