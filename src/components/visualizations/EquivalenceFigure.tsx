@@ -3,7 +3,7 @@ import * as m from 'motion/react-m';
 import { useId, useState } from 'react';
 import { dragHandlers, MotionFeatures, useHydrated, useSpringValue } from './figure';
 
-// Reality is a coin with p = 0.7. Cross-entropy and forward KL differ by the constant H(p),
+// A binary classifier on inputs that are positive 70% of the time, p = 0.7. Cross-entropy and forward KL differ by the constant H(p),
 // so at every q their slopes, the gradients, are identical.
 const p = 0.7;
 const entropy = -p * Math.log(p) - (1 - p) * Math.log(1 - p);
@@ -65,10 +65,10 @@ export default function EquivalenceFigure() {
         </svg>
       </MotionFeatures>
       <div className="explorer-control">
-        <label htmlFor={`${id}-q`}>Assumed probability q <output aria-hidden="true">{q.toFixed(2)}</output></label>
+        <label htmlFor={`${id}-q`}>Predicted probability q <output aria-hidden="true">{q.toFixed(2)}</output></label>
         <input id={`${id}-q`} type="range" min="0.05" max="0.95" step="0.01" value={q} disabled={!hydrated} onChange={event => setQ(event.currentTarget.valueAsNumber)} />
       </div>
-      <figcaption id={`${id}-caption`}>Reality is a coin with p = 0.7. Drag q: the two tangents stay parallel, because the curves differ only by the constant H(p), and both flatten at q = 0.7.</figcaption>
+      <figcaption id={`${id}-caption`}>A binary classifier on inputs that are positive 70% of the time. Drag its prediction q: the two tangents stay parallel, because the curves differ only by the constant H(p), and both flatten at q = 0.7.</figcaption>
     </figure>
   );
 }

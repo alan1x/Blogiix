@@ -1,6 +1,6 @@
 ---
 title: "Loss functions: different problems, the same equation"
-description: "How compression and curve-fitting meet in cross-entropy, KL divergence, and maximum likelihood—and when their equivalence breaks."
+description: "Why a classifier's loss, KL divergence and maximum likelihood are one objective, how the same recipe gives MSE and MAE, and what changes when KL's arguments swap."
 date: 2026-11-17
 draft: false
 references:
@@ -20,153 +20,148 @@ import RegressionFigure from '../../components/visualizations/RegressionFigure';
 import ScrollCompanion from '../../components/ScrollCompanion.astro';
 import KLDirectionExplorer from '../../components/visualizations/KLDirectionExplorer';
 
-## A weather report under the ocean
+## How a classifier is graded
 
-Imagine paying for every bit sent through an undersea telegraph cable. Each morning, a coastal station transmits one of three reports: sunny, rain, storm. Your job is to make those messages cheap.
+A classifier looks at an input $x$ and returns a probability for each label: $q_\theta(y\mid x)$, a softmax over the network's outputs with parameters $\theta$. Training needs a single number that says how wrong those probabilities are.
 
-You assign short codes to common weather and longer codes to rare weather. If your assumed probabilities are $q$, the ideal length for a report $x$ is $-\log_2 q(x)$ bits. A likely event costs little; an unexpected storm costs more. This quantity measures **surprise**. Actual codes need whole bits, but coding long sequences lets their average approach this ideal.
+The natural grade is the **surprise** of the label that actually occurs, $-\ln q_\theta(y\mid x)$. Why a logarithm? Ask for three properties. A prediction that gave the true label probability $1$ should cost nothing. Lower probability should cost more. And two independent examples should cost the sum of their costs, so that a dataset's loss is a sum over examples. Probabilities of independent events multiply, so the cost $s$ must satisfy $s(q_1q_2)=s(q_1)+s(q_2)$. The only decreasing solutions are $s(q)=-c\ln q$. Choosing $c=1$ measures surprise in **nats**.
 
-There is a catch: the weather does not follow your assumptions. Nature generates reports according to another distribution, $p$. Suppose sunny days arrive more often than expected. Your code keeps paying for supposedly rare messages. Averaged over reality, its ideal cost is $H_2(p,q)=-\sum_x p(x)\log_2 q(x)$: cross-entropy in bits.
+Now picture blurry photos. Among all images that look like a particular one, $60\%$ are cats, $30\%$ dogs and $10\%$ foxes. Call these frequencies $p$. A model that predicts $q$ pays $-\ln q(y)$ each time, and on average
 
-In the figure, sunshine occurs on sixty percent of days, but your code budgets for thirty percent. You save bits on storms that rarely arrive and waste them on sunshine that arrives constantly. What matters is the total bill, weighted by actual frequency.
+$$
+H(p,q)=-\sum_y p(y)\ln q(y),
+$$
 
-An engineer choosing a code and a statistician fitting observations now face the same question: which probability assignment makes the events that actually happen least surprising? One counts transmission costs; the other measures evidence for a proposed explanation. Both pay a logarithmic penalty for misplaced confidence.
+the **cross-entropy**. Each class contributes its surprise, weighted by how often it really occurs.
 
-<div data-companion-section="a-weather-report-under-the-ocean">
+<div data-companion-section="how-a-classifier-is-graded">
   <LossExplorer client:load />
 </div>
 
-The shaded gap is wasted bandwidth: the extra average cost of using $q$ instead of $p$. That gap bridges compression and curve-fitting. From here onward, natural logarithms measure costs in **nats**; changing the base only rescales them.
+The figure draws this sum as an area. Each class is a column as wide as $p(y)$ and as tall as $-\ln q(y)$. Underrating cats is expensive, because cats are frequent. Overrating foxes saves a little on a rare class. The total never drops below a floor: even the perfect prediction $q=p$ pays $0.898$ nats, because the label itself is uncertain.
 
-## The algebraic collapse
+## The floor and the gap
 
-Let $q_\theta$ be a distribution adjustable through parameters $\theta$. Forward KL divergence measures the mismatch from reality to our proposal:
-
-$$
-\begin{aligned}
-D_{\mathrm{KL}}(p\Vert q_\theta)
-&=\sum_x p(x)\ln\frac{p(x)}{q_\theta(x)}\\
-&=\sum_x p(x)\ln p(x)-\sum_x p(x)\ln q_\theta(x)\\
-&=H(p,q_\theta)-H(p).
-\end{aligned}
-$$
-
-Here $H(p)=-\sum_x p(x)\ln p(x)$ is nature's entropy: the ideal compression cost when the code matches reality. Cross-entropy includes this unavoidable cost plus our mismatch. Improving the code removes only the latter.
-
-Keep $p$ fixed. It contains no trainable parameters, so, whenever these derivatives exist:
+That floor has a name. Add and subtract $\ln p(y)$ inside the sum:
 
 $$
 \begin{aligned}
-\nabla_\theta p(x)&=0,\\
-\nabla_\theta H(p)&=-\nabla_\theta\sum_x p(x)\ln p(x)=0,\\
-\nabla_\theta D_{\mathrm{KL}}(p\Vert q_\theta)&=\nabla_\theta H(p,q_\theta).
+H(p,q)
+&=-\sum_y p(y)\ln p(y)+\sum_y p(y)\ln\frac{p(y)}{q(y)}\\
+&=H(p)+D_{\mathrm{KL}}(p\Vert q).
 \end{aligned}
 $$
 
-The objectives have identical gradients and minimizers; their values differ by a constant. Assume $q_\theta$ assigns positive probability wherever $p$ does. Denying a possible event entirely incurs infinite cost.
+The **entropy** $H(p)$ is the floor: the surprise left when the prediction is exact. The **KL divergence** is the gap: the extra cost of predicting $q$ instead of $p$. The gap is never negative. Since $\ln$ is concave, Jensen's inequality gives
 
-<div data-companion-section="the-algebraic-collapse">
+$$
+-D_{\mathrm{KL}}(p\Vert q)=\sum_y p(y)\ln\frac{q(y)}{p(y)}\le\ln\sum_y p(y)\frac{q(y)}{p(y)}=\ln\sum_y q(y)\le\ln 1=0,
+$$
+
+with equality only when $q=p$. So the best possible prediction is the true frequency, and cross-entropy reaches its floor exactly there.
+
+The floor does not depend on $\theta$, so it vanishes from every gradient:
+
+$$
+\nabla_\theta H(p,q_\theta)=\nabla_\theta D_{\mathrm{KL}}(p\Vert q_\theta).
+$$
+
+Training on cross-entropy and training on forward KL are the same optimization. The curves sit a constant apart, with identical slopes and the same minimum.
+
+<div data-companion-section="the-floor-and-the-gap">
   <EquivalenceFigure client:idle />
 </div>
 
-We rarely know $p$. Instead, take independent observations $x_1,\ldots,x_N$ from it and estimate the expectation by their average:
+The slope has a clean form at the network's outputs. Write $q=\operatorname{softmax}(z)$ for the logits $z$. Then
+
+$$
+\frac{\partial H(p,q)}{\partial z_k}=q_k-p_k.
+$$
+
+The gradient is the error in probability, class by class. Descent lowers the logit of every overrated class and raises every underrated one, and it stops exactly when $q=p$.
+
+## From frequencies to a dataset
+
+One thing is still missing. Nobody knows $p$. What we have is a dataset $(x_1,y_1),\ldots,(x_N,y_N)$ drawn from it. Replace the expectation by the average over the data:
 
 $$
 \begin{aligned}
-\arg\min_\theta\left[-\frac1N\sum_{i=1}^N\ln q_\theta(x_i)\right]
-&=\arg\max_\theta\sum_{i=1}^N\ln q_\theta(x_i)\\
-&=\arg\max_\theta\prod_{i=1}^N q_\theta(x_i).
+\arg\min_\theta\left[-\frac1N\sum_{i=1}^N\ln q_\theta(y_i\mid x_i)\right]
+&=\arg\max_\theta\sum_{i=1}^N\ln q_\theta(y_i\mid x_i)\\
+&=\arg\max_\theta\prod_{i=1}^N q_\theta(y_i\mid x_i).
 \end{aligned}
 $$
 
-The final expression is maximum likelihood: choose parameters making the observed sample most probable. Logarithms preserve ordering and turn products into sums; the minus sign turns maximization into minimization. It changes the optimization convention, not the probability model.
+The last line is **maximum likelihood**: choose the parameters under which the observed labels are most probable. The first line is the cross-entropy loss every classifier is trained on, with each label playing the role of a one-hot $p$. The logarithm turns a product of $N$ small numbers, which would underflow, into a sum, and the minus sign turns maximization into descent.
 
-This is also practical. Multiplying ten thousand modest probabilities can underflow to zero. Summing logarithms preserves useful differences, and the minus sign lets a descent optimizer follow them downhill.
+So three objectives coincide. Cross-entropy, forward KL and negative log-likelihood differ only by a constant and by replacing $p$ with its sample. The recipe is now visible: **pick a probability model for the target, then minimize its average surprise.**
 
-Forward KL and cross-entropy are exactly equivalent objectives for fixed $p$; empirical negative log-likelihood estimates that population objective. A finite dataset does not reveal nature's distribution exactly.
+## Regression: the noise model is the loss
 
-Notice whose confidence gets judged: the candidate distribution's, on observations supplied by reality. We do not ask whether the model likes its own samples. That distinction will matter when we reverse KL's arguments.
-
-## One principle, many masks
-
-Replace weather categories with a real-valued measurement $y$ at input $x$. A curve $\mu_\theta(x)$ predicts its center. To turn curve-fitting into probability, specify how observations scatter around that curve.
-
-For continuous measurements, likelihood uses densities rather than point probabilities. A density can exceed one; its integral over a range gives a probability. The logarithmic optimization still works because it compares candidate explanations for the same observed values.
-
-Assume Gaussian noise with fixed variance $\sigma^2$. Substituting its density into the same negative logarithm gives:
+The recipe never assumed the target was a label. Let it be a number $y$. The network predicts a centre $\mu_\theta(x)$, and a probability model says how observations scatter around it. Choose Gaussian noise with a fixed spread $\sigma$:
 
 $$
 \begin{aligned}
-q_\theta(y\mid x)
-&=\frac{1}{\sqrt{2\pi\sigma^2}}
-\exp\left[-\frac{(y-\mu_\theta(x))^2}{2\sigma^2}\right],\\
--\ln q_\theta(y\mid x)
-&=\frac{(y-\mu_\theta(x))^2}{2\sigma^2}
-+\ln\sqrt{2\pi\sigma^2}.
+q_\theta(y\mid x)&=\frac{1}{\sqrt{2\pi\sigma^2}}\exp\left[-\frac{(y-\mu_\theta(x))^2}{2\sigma^2}\right],\\
+-\ln q_\theta(y\mid x)&=\frac{(y-\mu_\theta(x))^2}{2\sigma^2}+\ln\sqrt{2\pi\sigma^2}.
 \end{aligned}
 $$
 
-Average over observations. The second term is constant in $\theta$; the first is a positive constant times mean squared error. Removing those constants preserves the minimizer. **MSE is Gaussian maximum likelihood with fixed variance.** The scale factor changes gradient magnitudes, so identical minimizers need not mean identical training trajectories.
+The second term is constant and the first is a fixed multiple of the squared error. **Mean squared error is Gaussian maximum likelihood.** Choose Laplace noise instead, $q_\theta(y\mid x)=(2b)^{-1}\exp(-|y-\mu_\theta(x)|/b)$, and the surprise becomes $|y-\mu_\theta(x)|/b+\ln(2b)$: **mean absolute error.**
 
-Swap the Gaussian for a Laplace density, $q_\theta(y\mid x)=(2b)^{-1}\exp(-|y-\mu_\theta(x)|/b)$, with fixed scale $b$. Its negative log is $|y-\mu_\theta(x)|/b+\ln(2b)$; averaging and dropping constants yields MAE.
+The two losses react differently to a bad point. Write the residual as $r=\mu_\theta(x)-y$. Then
 
-Squared error behaves like spring energy: its restoring force grows with displacement. Absolute error resembles a pulley under constant tension: away from zero, a large residual pulls no harder than a small one. MAE is therefore less sensitive to extreme observations.
+$$
+\frac{\partial}{\partial\mu}\,\tfrac12 r^2=r,
+\qquad
+\frac{\partial}{\partial\mu}\,|r|=\operatorname{sign}(r).
+$$
 
-<div data-companion-section="one-principle-many-masks">
+Under squared error, each point pulls on the fit in proportion to its distance, like a spring. Under absolute error, every point pulls with the same strength whatever its distance, like a rope over a pulley. One far-away point can drag an MSE fit; an MAE fit barely notices it.
+
+<div data-companion-section="regression-the-noise-model-is-the-loss">
   <RegressionFigure client:idle />
 </div>
 
-Each noise model maps to a familiar objective, up to fixed constants:
+Each choice of noise model gives a familiar loss, up to constants:
 
-| Distribution of the observation | Negative log-likelihood, up to constants |
+| Model for the target | Average surprise |
 | --- | --- |
 | Categorical | Cross-entropy |
 | Bernoulli | Binary cross-entropy |
 | Gaussian, fixed $\sigma$ | Mean squared error |
 | Laplace, fixed $b$ | Mean absolute error |
 
-These assumptions have consequences. Learn the variance or scale and its logarithmic normalization term must stay. Add regularization and the objective is no longer pure maximum likelihood. The equivalence identifies exactly which choices we made.
+The constants matter as soon as they stop being constant. If the network also predicts $\sigma$, the term $\ln\sigma$ stays in the loss and stops the spread from growing without bound.
 
-## The catch: direction matters
+## When the arguments swap
 
-Reverse the arguments: $D_{\mathrm{KL}}(q\Vert p)$ averages $\ln(q/p)$ under $q$, not $p$. The previous cancellation fails because the entropy term now belongs to the adjustable distribution.
+Every objective so far averaged under the data, $D_{\mathrm{KL}}(p\Vert q)$, because the data was what we could sample. Some problems reverse this. In variational inference, $p$ is a posterior we can evaluate up to a constant but cannot sample, and we approximate it with a simple $q$ that we can sample. The natural objective becomes the reverse divergence $D_{\mathrm{KL}}(q\Vert p)$, an average under $q$. The two are not the same, and the difference shows as soon as $q$ is too simple to match $p$.
 
-Make the compromise concrete. Let the target be two equal peaks,
+Take a target with two equal peaks and a model with one:
 
 $$
 p(x)=\tfrac12\,\mathcal N(x;-d,s^2)+\tfrac12\,\mathcal N(x;d,s^2),
+\qquad
+q=\mathcal N(\mu,\sigma^2).
 $$
 
-and restrict the model to one Gaussian, $q=\mathcal N(\mu,\sigma^2)$. No choice of $\mu,\sigma$ reproduces $p$, so each direction must decide what to sacrifice.
-
-**Forward KL matches moments.** Only the cross-entropy term depends on $q$, and the Gaussian log-density is quadratic in $x$:
+**Forward KL matches moments.** Only the cross-entropy term depends on $q$, and $-\ln q$ is quadratic in $x$:
 
 $$
-D_{\mathrm{KL}}(p\Vert q)
-=\frac{\mathbb E_p\!\left[(x-\mu)^2\right]}{2\sigma^2}+\ln\sigma+\text{const}.
+D_{\mathrm{KL}}(p\Vert q)=\frac{\mathbb E_p\!\left[(x-\mu)^2\right]}{2\sigma^2}+\ln\sigma+\text{const}.
 $$
 
-Setting both partial derivatives to zero gives
+Setting both derivatives to zero gives $\mu^\star=\mathbb E_p[x]=0$ and $\sigma^{\star2}=\operatorname{Var}_p[x]=s^2+d^2$. This is the only stationary point, so it is the minimum. The fitted Gaussian sits in the valley between the peaks, where $p$ is nearly empty, stretched wide enough to cover both. Forward KL is **mass-covering**: it cannot afford to give near-zero probability anywhere the data appears.
 
-$$
-\begin{aligned}
-\frac{\partial}{\partial\mu}:&\quad -\frac{\mathbb E_p[x-\mu]}{\sigma^2}=0
-&&\Longrightarrow\quad \mu^\star=\mathbb E_p[x]=0,\\
-\frac{\partial}{\partial\sigma}:&\quad -\frac{\mathbb E_p[(x-\mu)^2]}{\sigma^3}+\frac1\sigma=0
-&&\Longrightarrow\quad \sigma^{\star2}=\operatorname{Var}_p[x]=s^2+d^2.
-\end{aligned}
-$$
-
-This is the only stationary point, so it is the global minimum. The best Gaussian sits in the valley at $\mu=0$, where $p$ is nearly empty, with a width stretched to reach both peaks: **mass-covering** can produce an unrepresentative average.
-
-**Reverse KL averages the target's score.** Split the reverse divergence into $q$'s own entropy and a cross term:
+**Reverse KL follows the target's score.** Split it into $q$'s entropy and a cross term:
 
 $$
 D_{\mathrm{KL}}(q\Vert p)=-H(q)-\mathbb E_q[\ln p(x)],
 \qquad H(q)=\ln\sigma+\tfrac12\ln(2\pi e).
 $$
 
-The entropy rewards spreading out; the cross term punishes every unit of $q$-mass placed where $\ln p$ is very negative. Write $x=\mu+\sigma\varepsilon$ with $\varepsilon\sim\mathcal N(0,1)$ to differentiate through the expectation:
+The entropy rewards spreading out; the cross term punishes any mass placed where $\ln p$ is very negative. Writing $x=\mu+\sigma\varepsilon$ with $\varepsilon\sim\mathcal N(0,1)$, the reparameterization behind variational autoencoders, moves the derivative inside the expectation:
 
 $$
 \begin{aligned}
@@ -175,29 +170,27 @@ $$
 \end{aligned}
 $$
 
-A stationary point needs $p$'s score, $\partial_x\ln p$, to average to zero under $q$. By symmetry, that always happens at $\mu=0$; when the peaks are far enough apart, it also happens near each peak. When $d\gg s$, $q=\mathcal N(\pm d,s^2)$ nearly coincides with one mixture component, so $\ln p\approx\ln\tfrac12+\ln\mathcal N(x;\pm d,s^2)$ on its support and
+A stationary point needs the score $\partial_x\ln p$ to average to zero under $q$. By symmetry that always happens at $\mu=0$, and when the peaks are far enough apart it also happens on each peak. There, $q=\mathcal N(\pm d,s^2)$ nearly coincides with one component, so $\ln p\approx\ln\tfrac12+\ln\mathcal N(x;\pm d,s^2)$ and
 
 $$
 D_{\mathrm{KL}}(q\Vert p)\approx -H(q)+\ln 2+H(q)=\ln 2\approx 0.693\ \text{nats}.
 $$
 
-Ignoring half of reality costs reverse KL a single bit. Forward KL would charge that same $q$ without bound as $d$ grows, because $p$'s other peak falls where $q$ is vanishingly small. This **mode-seeking** behavior is a tendency under restricted model families, not a universal theorem: if $q$ can represent $p$ exactly, both directions reach zero at $q=p$.
+Ignoring half of the target costs reverse KL only $\ln 2$. Forward KL would charge the same $q$ without bound as $d$ grows. Reverse KL is **mode-seeking**: it prefers to describe one peak well over describing both badly.
 
-<div data-companion-section="the-catch-direction-matters">
+<div data-companion-section="when-the-arguments-swap">
   <KLDirectionExplorer client:idle />
 </div>
 
-**Where the one-peak valleys come from.** Which stationary points are minima depends on curvature. Differentiating the score once more gives
+**Which valleys exist.** Differentiating the score once more,
 
 $$
 \partial_x^2\ln p(x)=-\frac{1}{s^2}+\frac{4d^2}{s^4}\,r(x)\bigl(1-r(x)\bigr),
 \qquad r(x)=\frac{1}{1+e^{-2dx/s^2}},
 $$
 
-where $r$ is the responsibility of the right-hand peak. In the valley, $r(1-r)$ approaches $\tfrac14$, so for $d>s$ the log-density curves upward there. That is the algebraic trace of the gap between the peaks. At the centred fit, the curvature of reverse KL along $\mu$ is $-\mathbb E_\varepsilon\!\left[\partial_x^2\ln p(\sigma\varepsilon)\right]$. A wide $q$ averages the upward valley against the downward flanks, and the flanks win: numerically, the centred fit stays a local minimum across the whole range shown, up to $d=6s$.
+where $r$ is the probability that $x$ came from the right-hand peak. Between the peaks $r(1-r)\to\tfrac14$, so for $d>s$ the log-density curves upward there: the algebraic trace of the gap. A wide $q$ at the centre averages that upward curve against the downward flanks, and the flanks win, so the centred fit stays a local minimum; numerically, across the whole range shown. With $s=\tfrac12$ as in the figure, one-peak minima appear beside it at $d_c\approx1.21$ and become the cheaper fit past $d_g\approx1.40$. Neither threshold has a closed form; an independent SciPy computation reproduces both.
 
-What changes with $d$ is what appears beside it. The figure keeps $s=\tfrac12$. Below $d_c\approx1.21$ ($d/s\approx2.42$), the centred fit is reverse KL's only minimum. At $d_c$, a minimum and a saddle are born together on each side. Past $d_g\approx1.40$ ($d/s\approx2.80$), those one-peak minima are cheaper than the centred one. Neither threshold has a closed form; both come from solving the stationarity conditions numerically. An independent SciPy computation reproduces them, along with $\sigma^\star=\sqrt{s^2+d^2}$ and the $\ln2$ limit.
-
-So reverse KL does not choose a peak; the starting point does. The descent rolls into whichever valley it starts above, and from a start on the symmetry axis $\mu=0$ the gradient along $\mu$ vanishes, so it never leaves the centre. Forward KL's landscape has one valley at every separation. Direction matters precisely when approximation forces a compromise. Reverse KL is the objective behind standard variational inference, and Minka's $\alpha$-divergences interpolate between these two behaviors.
+So reverse KL does not pick a peak by itself; the starting point does. The descent rolls into whichever valley it starts above, and from $\mu=0$ the symmetric gradient never pushes it off the centre. Forward KL has one valley at every separation. The direction of the divergence matters exactly when the model is too simple to match the target, which in practice is always.
 
 <ScrollCompanion />

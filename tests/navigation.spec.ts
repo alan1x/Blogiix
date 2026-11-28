@@ -9,8 +9,8 @@ test('compact navigation, numbered references and return to the index', async ({
   await contents.locator('summary').click();
   await expect(contents).not.toHaveAttribute('open');
   await contents.locator('summary').click();
-  await navigation.getByRole('link', { name: 'A weather report under the ocean', exact: true }).click();
-  await expect.poll(() => decodeURIComponent(new URL(page.url()).hash)).toBe('#a-weather-report-under-the-ocean');
+  await navigation.getByRole('link', { name: 'How a classifier is graded', exact: true }).click();
+  await expect.poll(() => decodeURIComponent(new URL(page.url()).hash)).toBe('#how-a-classifier-is-graded');
   await expect(references).not.toHaveAttribute('open');
   await references.locator('summary').click();
   await expect(references).toHaveAttribute('open', '');
