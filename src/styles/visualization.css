@@ -1,54 +1,63 @@
-.explorer {
-  width: 100%;
-  max-width: 640px;
-  margin: 12px 0;
-  border-block: 1px solid var(--line);
-  padding-block: 8px;
-  font-family: var(--ui-font);
-}
-.explorer-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
-.explorer-equation { font-family: var(--body-font); font-size: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--accent); }
-.explorer svg { display: block; width: 100%; height: auto; overflow: visible; }
-.plot-grid { stroke: var(--line); stroke-width: 0.6; }
-.plot-axis { stroke: var(--muted); stroke-width: 1; }
-.explorer-controls { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; margin: 0 0 4px; }
+/* Figure frame and controls, shared by every interactive figure. */
+.explorer { width: 100%; max-width: 640px; margin: 12px 0; padding-block: 8px; border-block: 1px solid var(--line); }
+.explorer-equation { font-size: 22px; line-height: 1.2; }
+.explorer svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.explorer-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 0 0 4px; }
 .explorer-control label { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
-.explorer-control output { font-variant-numeric: tabular-nums; color: var(--accent); }
-.explorer-control input { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--accent); cursor: pointer; }
-.explorer button { align-self: end; min-height: 44px; border: 1px solid var(--muted); background: var(--paper); color: var(--ink); border-radius: 0; padding: 4px 8px; margin-bottom: 0; font: 14px var(--ui-font); }
-.explorer button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.explorer-control output { font-variant-numeric: tabular-nums; }
+.explorer-control input { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+.explorer button { min-height: 44px; padding: 4px 8px; border: 1px solid var(--muted); border-radius: 0; background: var(--paper); color: var(--ink); font-size: 14px; }
+.explorer button:hover:not(:disabled) { border-color: var(--ink); }
 .explorer button:disabled { opacity: 0.65; }
-.explorer figcaption { margin: 0; color: var(--muted); font: 14px/1.35 var(--ui-font); }
+.explorer figcaption { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.35; }
 .explorer noscript { display: block; margin-top: 8px; color: var(--muted); font-size: 14px; }
+.plot-axis { stroke: var(--muted); stroke-width: 1; }
 
-@media (max-width: 600px) {
-  .explorer-controls { grid-template-columns: 1fr 1fr; gap: 4px 12px; }
-  .explorer button { justify-self: start; grid-column: 1 / -1; }
-}
-.kl-explorer svg { touch-action: pan-y; }
-.kl-explorer .explorer-controls { grid-template-columns: 1fr 1fr; }
-.kl-label, .kl-value { fill: var(--ink); font: 15px var(--ui-font); font-variant-numeric: tabular-nums; }
-.kl-tick { fill: var(--muted); font: 12px var(--ui-font); }
-.kl-target { fill: var(--highlight); stroke: var(--muted); stroke-width: 1; }
-.kl-fit { fill: none; stroke: var(--ink); stroke-width: 2.25; }
-.kl-frame { fill: var(--paper); stroke: var(--muted); stroke-width: 0.75; cursor: crosshair; }
-.kl-contour { fill: none; stroke: var(--muted); stroke-width: 0.7; opacity: 0.8; pointer-events: none; }
-.kl-minimum { stroke: var(--ink); stroke-width: 1.5; pointer-events: none; }
-.kl-path { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; pointer-events: none; }
-.kl-iterate { fill: var(--ink); pointer-events: none; }
-.kl-end { fill: var(--ink); pointer-events: none; }
-.kl-start { fill: var(--paper); stroke: var(--ink); stroke-width: 1.75; cursor: grab; }
-.kl-regime { margin: 0 0 8px; font: 14px var(--ui-font); font-variant-numeric: tabular-nums; }
-.concept-figure svg { touch-action: pan-y; cursor: ew-resize; }
+/* Weather: reality vs your code, and the bill whose area is the cross-entropy. */
+.loss-plot-label { fill: var(--ink); font-size: 16px; }
+.loss-plot-note { fill: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.loss-p-bar { fill: var(--muted); opacity: 0.45; }
+.loss-q-bar { fill: var(--ink); cursor: ns-resize; }
+.bill-paid { fill: var(--highlight); }
+.bill-waste { fill: var(--ink); opacity: 0.55; }
+.bill-saving { fill: var(--muted); opacity: 0.18; }
+.bill-ideal { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.loss-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.loss-costs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0 8px; font-size: 14px; }
+.loss-costs dt { color: var(--muted); }
+.loss-costs dd { margin: 4px 0 0; font-size: 22px; font-variant-numeric: tabular-nums; }
+.loss-costs dd span { font-size: 14px; }
+.loss-infinite { margin: 0 0 8px; font-size: 14px; }
+
+/* Equivalence and regression. */
+.concept-figure svg { cursor: ew-resize; }
 .concept-vertical svg { cursor: ns-resize; }
-.concept-figure .explorer-control { margin-top: 4px; }
 .concept-curve { fill: none; stroke: var(--ink); stroke-width: 2.25; }
 .concept-curve-alt { stroke: var(--muted); stroke-dasharray: 7 5; }
-.concept-guide { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }
+.concept-guide { stroke: var(--line); stroke-dasharray: 3 4; }
 .concept-gap { stroke: var(--ink); stroke-width: 1.25; stroke-dasharray: 2 3; }
 .concept-tangent { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; opacity: 0.35; }
 .concept-point { fill: var(--ink); }
 .concept-handle { fill: var(--paper); stroke: var(--ink); stroke-width: 2; cursor: grab; }
-.concept-label { fill: var(--ink); font: 15px var(--ui-font); }
-.concept-tick { fill: var(--muted); font: 13px var(--ui-font); }
+.concept-label { fill: var(--ink); font-size: 15px; }
 .concept-label-muted { fill: var(--muted); }
+.concept-tick { fill: var(--muted); font-size: 13px; }
+
+/* KL direction: densities on the left, objective landscapes on the right. */
+.kl-placeholder { aspect-ratio: 480 / 400; }
+.kl-label, .kl-value { fill: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums; }
+.kl-tick { fill: var(--muted); font-size: 12px; }
+.kl-target { fill: var(--highlight); stroke: var(--muted); }
+.kl-fit { fill: none; stroke: var(--ink); stroke-width: 2.25; }
+.kl-frame { fill: var(--paper); stroke: var(--muted); stroke-width: 0.75; cursor: crosshair; }
+.kl-contour, .kl-path { fill: none; pointer-events: none; }
+.kl-contour { stroke: var(--muted); stroke-width: 0.7; opacity: 0.8; }
+.kl-path { stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
+.kl-minimum { stroke: var(--ink); stroke-width: 1.5; pointer-events: none; }
+.kl-dot { fill: var(--ink); pointer-events: none; }
+.kl-start { fill: var(--paper); stroke: var(--ink); stroke-width: 1.75; cursor: grab; }
+
+@media (max-width: 600px) {
+  .loss-costs { grid-template-columns: 1fr; }
+  .loss-costs > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+}

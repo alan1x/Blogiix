@@ -12,11 +12,9 @@ html::-webkit-scrollbar { width: 0; height: 0; display: none; }
   --paper: #fff;
   --ink: #000;
   --muted: #555;
-  --accent: var(--ink);
   --line: #d5d5d5;
   --highlight: #eee;
   --body-font: 'STIX Two Text', 'Times New Roman', Times, serif;
-  --ui-font: var(--body-font);
   font-family: var(--body-font);
   color: var(--ink);
   background: var(--paper);
@@ -46,10 +44,9 @@ body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; fon
 .theme-toggle[hidden], .theme-toggle .sun, [data-theme="dark"] .theme-toggle .moon { display: none; }
 [data-theme="dark"] .theme-toggle .sun { display: block; }
 .theme-toggle:hover { opacity: 0.65; }
-.site-header a:hover { color: var(--accent); }
-a { color: var(--accent); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a { color: var(--ink); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 5px; }
 ::selection { background: var(--highlight); }
 h1, h2, h3 { font-weight: 400; line-height: 1.2; }
 button, input { font: inherit; }
@@ -84,7 +81,7 @@ button:disabled, input:disabled { cursor: default; }
 .prose :not(pre) > code { font-size: 0.85em; overflow-wrap: anywhere; }
 .prose .katex-display { overflow-x: auto; overflow-y: hidden; padding-block: 4px; margin-block: 12px; }
 .article-end { margin-top: 8px; }
-.skip-link { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 12px; padding: 8px 16px; background: var(--paper); border: 1px solid var(--accent); z-index: 10; transform: translateY(-180%); font: 16px/1.5 var(--ui-font); }
+.skip-link { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 12px; padding: 8px 16px; background: var(--paper); border: 1px solid var(--ink); z-index: 10; transform: translateY(-180%); font: 16px/1.5 var(--body-font); }
 .skip-link:focus { transform: translateY(0); }
 
 @media (max-width: 600px) {
