@@ -15,7 +15,8 @@ references:
 ---
 
 import LossExplorer from '../../components/visualizations/LossExplorer';
-import LossObjectiveFigure from '../../components/visualizations/LossObjectiveFigure.astro';
+import EquivalenceFigure from '../../components/visualizations/EquivalenceFigure';
+import RegressionFigure from '../../components/visualizations/RegressionFigure';
 import ScrollCompanion from '../../components/ScrollCompanion.astro';
 import KLDirectionExplorer from '../../components/visualizations/KLDirectionExplorer';
 
@@ -65,7 +66,7 @@ $$
 The objectives have identical gradients and minimizers; their values differ by a constant. Assume $q_\theta$ assigns positive probability wherever $p$ does. Denying a possible event entirely incurs infinite cost.
 
 <div data-companion-section="the-algebraic-collapse">
-  <LossObjectiveFigure kind="equivalence" />
+  <EquivalenceFigure client:idle />
 </div>
 
 We rarely know $p$. Instead, take independent observations $x_1,\ldots,x_N$ from it and estimate the expectation by their average:
@@ -112,7 +113,7 @@ Swap the Gaussian for a Laplace density, $q_\theta(y\mid x)=(2b)^{-1}\exp(-|y-\m
 Squared error behaves like spring energy: its restoring force grows with displacement. Absolute error resembles a pulley under constant tension: away from zero, a large residual pulls no harder than a small one. MAE is therefore less sensitive to extreme observations.
 
 <div data-companion-section="one-principle-many-masks">
-  <LossObjectiveFigure kind="regression" />
+  <RegressionFigure client:idle />
 </div>
 
 Each noise model maps to a familiar objective, up to fixed constants:
@@ -183,7 +184,7 @@ $$
 Ignoring half of reality costs reverse KL a single bit. Forward KL would charge that same $q$ without bound as $d$ grows, because $p$'s other peak falls where $q$ is vanishingly small. This **mode-seeking** behavior is a tendency under restricted model families, not a universal theorem: if $q$ can represent $p$ exactly, both directions reach zero at $q=p$.
 
 <div data-companion-section="the-catch-direction-matters">
-  <KLDirectionExplorer client:visible />
+  <KLDirectionExplorer client:idle />
 </div>
 
 **Where the one-peak valleys come from.** Which stationary points are minima depends on curvature. Differentiating the score once more gives

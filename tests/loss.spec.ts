@@ -1,9 +1,13 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+// Figures appear when their place in the text scrolls into view, inline or in the wide-screen companion.
+const reachFigure = (page: Page, index: number) => page.locator('.companion-anchor').nth(index).evaluate(anchor => anchor.scrollIntoView({ block: 'center' }));
 
 test('weather assumptions change coding cost, including perfect and impossible codes', async ({ page }) => {
   await page.goto('./articles/loss_function_article/');
+  await reachFigure(page, 0);
   const sunny = page.getByRole('slider', { name: 'Assumed sunshine' });
-  await sunny.scrollIntoViewIfNeeded();
+  await expect(sunny).toBeEnabled();
   await expect(page.getByTestId('excess-bits')).toHaveText('0.400');
   await page.getByRole('button', { name: 'Match reality' }).click();
   await expect(page.getByTestId('excess-bits')).toHaveText('0.000');
@@ -21,25 +25,23 @@ test('weather assumptions change coding cost, including perfect and impossible c
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('the companion follows sections on wide screens and returns inline on mobile', async ({ page }) => {
+test('each figure arrives with its paragraph on wide screens and returns inline on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./articles/loss_function_article/');
   const companion = page.getByRole('complementary', { name: 'Section illustration' });
-  await expect(companion).toBeVisible();
+  // Nothing competes with the opening paragraphs.
+  await expect(companion.locator('[data-companion-section]').filter({ visible: true })).toHaveCount(0);
+  await reachFigure(page, 0);
   const sunny = companion.getByRole('slider', { name: 'Assumed sunshine' });
   await sunny.fill('45');
-  const stages = [
-    ['The algebraic collapse', 'The same minimum, a constant apart'],
-    ['One principle, many masks', 'Two assumptions, two penalties'],
-    ['The catch: direction matters', 'Forward and reverse KL'],
-  ];
-  for (const [section, title] of stages) {
-    await page.getByRole('navigation', { name: 'Article sections' }).getByRole('link', { name: section, exact: true }).click();
+  const titles = ['Same slope, a constant apart', 'A spring and a pulley', 'Forward and reverse KL'];
+  for (const [index, title] of titles.entries()) {
+    await reachFigure(page, index + 1);
     await expect(companion.getByText(title, { exact: true })).toBeVisible();
-    expect((await companion.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+    await expect(companion.locator('[data-companion-section]').filter({ visible: true })).toHaveCount(1);
   }
-  await page.getByRole('navigation', { name: 'Article sections' }).getByRole('link', { name: 'A weather report under the ocean', exact: true }).click();
+  await reachFigure(page, 0);
   await expect(sunny).toHaveValue('45');
   await page.setViewportSize({ width: 390, height: 850 });
   await expect(companion).toBeHidden();
@@ -48,31 +50,40 @@ test('the companion follows sections on wide screens and returns inline on mobil
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('KL direction descent reaches the closed-form optima and shows the valley regimes', async ({ page }) => {
+test('KL direction explorable reaches the closed-form optima and shows the valley regimes', async ({ page }) => {
   await page.goto('./articles/loss_function_article/');
-  const sections = page.getByRole('navigation', { name: 'Article sections' });
-  if (await sections.isVisible()) await sections.getByRole('link', { name: 'The catch: direction matters', exact: true }).click();
+  await reachFigure(page, 3);
   const separation = page.getByRole('slider', { name: 'Peak separation' });
-  await separation.scrollIntoViewIfNeeded();
   await expect(separation).toBeEnabled();
-  await expect(page.getByRole('button', { name: 'Skip to end' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Replay descent' })).toBeVisible({ timeout: 6000 });
+  const figure = page.locator('.kl-explorer').filter({ visible: true });
   // Oracles: forward KL ends at μ = 0, σ = √(s² + d²); reverse KL on one peak costs ln 2 (scripts/verify-kl-direction.py).
   await expect(page.getByTestId('forward-mean')).toHaveText('0.00');
-  await expect(page.getByText('σ = 2.55')).toBeVisible();
+  await expect(page.getByTestId('forward-sd')).toHaveText('2.55');
   await expect(page.getByTestId('reverse-mean')).toHaveText('2.50');
   await expect(page.getByTestId('reverse-kl')).toHaveText('0.69');
-  const progress = page.getByRole('slider', { name: 'Descent progress' });
-  await progress.fill('0');
-  await expect(page.getByTestId('reverse-mean')).toHaveText('1.00');
+  // One forward minimum; reverse has the centre plus one per peak past d_g.
+  await expect(figure.locator('.kl-minimum')).toHaveCount(4);
   const start = page.getByRole('slider', { name: 'Starting mean' });
   await start.fill('0');
-  await expect(page.getByRole('button', { name: 'Replay descent' })).toBeVisible({ timeout: 6000 });
   await expect(page.getByTestId('reverse-mean')).toHaveText('0.00');
   await start.fill('-2');
-  await expect(page.getByTestId('reverse-mean')).toHaveText('-2.50', { timeout: 6000 });
+  await expect(page.getByTestId('reverse-mean')).toHaveText('-2.50');
   await separation.fill('1');
-  await expect(page.getByText('one reverse-KL valley, at the centre')).toBeVisible();
-  await expect(page.getByTestId('reverse-mean')).toHaveText('0.00', { timeout: 6000 });
+  await expect(page.getByTestId('reverse-mean')).toHaveText('0.00');
+  await expect(figure.locator('.kl-minimum')).toHaveCount(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('conceptual figures: equal gradients a constant apart, and the outlier pulls only squared error', async ({ page }) => {
+  await page.goto('./articles/loss_function_article/');
+  await reachFigure(page, 1);
+  const q = page.getByRole('slider', { name: 'Assumed probability q' });
+  await expect(q).toBeEnabled();
+  await q.fill('0.4');
+  await expect(page.getByRole('img', { name: /At q = 0\.40 both objectives have slope -1\.25; their gap is H\(p\) = 0\.61 nats\./ })).toBeAttached();
+  await reachFigure(page, 2);
+  const outlier = page.getByRole('slider', { name: 'Outlier height' });
+  await expect(outlier).toBeEnabled();
+  await outlier.fill('11');
+  await expect(page.getByRole('img', { name: /Outlier at y = 11\.0/ })).toBeAttached();
 });

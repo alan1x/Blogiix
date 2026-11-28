@@ -7,33 +7,40 @@ import '../styles/scroll-companion.css';
 <script>
   const companion = document.querySelector<HTMLElement>('.scroll-companion');
   const layout = document.querySelector<HTMLElement>('.reading-layout');
-  const navigation = document.querySelector('.section-list');
-  if (companion && layout && navigation) {
+  if (companion && layout) {
     const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-companion-section]'));
-    const homes = panels.map(panel => {
-      const marker = document.createComment('Inline illustration');
-      panel.before(marker);
-      return marker;
+    // A zero-height marker keeps each figure's place in the text after the figure moves to the companion.
+    const anchors = panels.map(panel => {
+      const anchor = document.createElement('div');
+      anchor.className = 'companion-anchor';
+      panel.before(anchor);
+      return anchor;
     });
     const wide = matchMedia('(min-width: 1250px)');
     layout.append(companion);
 
+    // The figure shows once its place in the text passes the reading line, just below mid-screen, so the
+    // companion stays empty while the reader starts, and each figure arrives with the paragraph that needs it.
+    let queued = false;
     function updatePanel() {
-      const current = navigation!.querySelector<HTMLAnchorElement>('[aria-current="location"]');
-      const section = current?.hash.slice(1) ?? panels[0]?.dataset.companionSection;
-      panels.forEach(panel => { panel.hidden = wide.matches && panel.dataset.companionSection !== section; });
+      queued = false;
+      const trigger = innerHeight * 0.55;
+      const current = anchors.findLastIndex(anchor => anchor.getBoundingClientRect().top < trigger);
+      panels.forEach((panel, index) => { panel.hidden = wide.matches && index !== current; });
     }
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(updatePanel); } };
 
     function updateLayout() {
       companion!.hidden = !wide.matches;
       panels.forEach((panel, index) => {
         if (wide.matches) companion!.append(panel);
-        else homes[index].after(panel);
+        else anchors[index].after(panel);
       });
       updatePanel();
     }
 
-    new MutationObserver(updatePanel).observe(navigation, { subtree: true, attributes: true, attributeFilter: ['aria-current'] });
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue, { passive: true });
     wide.addEventListener('change', updateLayout);
     updateLayout();
   }
