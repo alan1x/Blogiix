@@ -25,3 +25,30 @@
   .explorer-controls { grid-template-columns: 1fr 1fr; gap: 4px 12px; }
   .explorer button { justify-self: start; grid-column: 1 / -1; }
 }
+.kl-explorer svg { touch-action: pan-y; }
+.kl-explorer .explorer-controls { grid-template-columns: 1fr 1fr; }
+.kl-label, .kl-value { fill: var(--ink); font: 15px var(--ui-font); font-variant-numeric: tabular-nums; }
+.kl-tick { fill: var(--muted); font: 12px var(--ui-font); }
+.kl-target { fill: var(--highlight); stroke: var(--muted); stroke-width: 1; }
+.kl-fit { fill: none; stroke: var(--ink); stroke-width: 2.25; }
+.kl-frame { fill: var(--paper); stroke: var(--muted); stroke-width: 0.75; cursor: crosshair; }
+.kl-contour { fill: none; stroke: var(--muted); stroke-width: 0.7; opacity: 0.8; pointer-events: none; }
+.kl-minimum { stroke: var(--ink); stroke-width: 1.5; pointer-events: none; }
+.kl-path { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; pointer-events: none; }
+.kl-iterate { fill: var(--ink); pointer-events: none; }
+.kl-end { fill: var(--ink); pointer-events: none; }
+.kl-start { fill: var(--paper); stroke: var(--ink); stroke-width: 1.75; cursor: grab; }
+.kl-regime { margin: 0 0 8px; font: 14px var(--ui-font); font-variant-numeric: tabular-nums; }
+.concept-figure svg { touch-action: pan-y; cursor: ew-resize; }
+.concept-vertical svg { cursor: ns-resize; }
+.concept-figure .explorer-control { margin-top: 4px; }
+.concept-curve { fill: none; stroke: var(--ink); stroke-width: 2.25; }
+.concept-curve-alt { stroke: var(--muted); stroke-dasharray: 7 5; }
+.concept-guide { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }
+.concept-gap { stroke: var(--ink); stroke-width: 1.25; stroke-dasharray: 2 3; }
+.concept-tangent { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; opacity: 0.35; }
+.concept-point { fill: var(--ink); }
+.concept-handle { fill: var(--paper); stroke: var(--ink); stroke-width: 2; cursor: grab; }
+.concept-label { fill: var(--ink); font: 15px var(--ui-font); }
+.concept-tick { fill: var(--muted); font: 13px var(--ui-font); }
+.concept-label-muted { fill: var(--muted); }
