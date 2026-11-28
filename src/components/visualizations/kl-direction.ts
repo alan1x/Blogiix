@@ -12,7 +12,7 @@ export type Direction = 'forward' | 'reverse';
 export type Fit = { mean: number; logSd: number };
 
 const s2 = peakSd ** 2;
-const nodes = Array.from({ length: 241 }, (_, i) => -6 + i * 0.05);
+const nodes = Array.from({ length: 61 }, (_, i) => -6 + i * 0.2);
 const rawWeights = nodes.map(e => Math.exp(-0.5 * e * e));
 const weightSum = rawWeights.reduce((a, b) => a + b, 0);
 const weights = rawWeights.map(w => w / weightSum);

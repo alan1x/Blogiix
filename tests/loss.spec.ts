@@ -55,7 +55,7 @@ test('KL direction descent reaches the closed-form optima and shows the valley r
   const separation = page.getByRole('slider', { name: 'Peak separation' });
   await separation.scrollIntoViewIfNeeded();
   await expect(separation).toBeEnabled();
-  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Skip to end' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Replay descent' })).toBeVisible({ timeout: 6000 });
   // Oracles: forward KL ends at μ = 0, σ = √(s² + d²); reverse KL on one peak costs ln 2 (scripts/verify-kl-direction.py).
   await expect(page.getByTestId('forward-mean')).toHaveText('0.00');

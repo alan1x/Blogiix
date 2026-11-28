@@ -38,7 +38,8 @@
 .kl-row { margin-top: 10px; }
 .kl-readout { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 0 0 4px; font: 15px var(--ui-font); font-variant-numeric: tabular-nums; }
 .kl-readout output { color: var(--accent); }
-.kl-views { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.kl-views { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 480px) { .kl-readout { font-size: 13px; } }
+.kl-view { min-width: 0; min-height: 130px; }
 .kl-landscape { cursor: crosshair; }
 .kl-regime { margin: 0 0 8px; font: 14px var(--ui-font); font-variant-numeric: tabular-nums; }
-@media (max-width: 480px) { .kl-views { grid-template-columns: 1fr; } }
