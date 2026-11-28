@@ -1,10 +1,10 @@
-import { contours } from 'd3-contour';
 import * as m from 'motion/react-m';
 import { useTransform } from 'motion/react';
 import { MotionFeatures } from './MotionFeatures';
-import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useSpringValue } from './useSpringValue';
-import { divergence, landscape, logSdRange, logTarget, meanRange, peakMinimaAppear, peakMinimaWin, peakSd, solve, type Direction, type Fit } from './kl-direction';
+import { divergence, logSdRange, logTarget, meanRange, peakMinimaAppear, peakMinimaWin, solve, type Direction, type Fit } from './kl-direction';
+import type { LandscapeResult } from './kl-landscape.worker';
 
 // The fitted q glides to each new optimum instead of jumping.
 function FitCurve({ fit, top }: { fit: Fit; top: number }) {
@@ -22,7 +22,6 @@ const rows: { direction: Direction; label: string; top: number }[] = [
 const panelHeight = 120;
 const density = { left: 4, right: 232, view: 5, max: 0.85 };
 const land = { left: 252, right: 476 };
-const grid = { cols: 61, rows: 41 };
 const dotEvery = 10;
 
 const densityX = (x: number) => density.left + (x + density.view) / (2 * density.view) * (density.right - density.left);
@@ -35,66 +34,52 @@ const gaussian = ({ mean, logSd }: Fit) => (x: number) => Math.exp(-0.5 * ((x - 
 const show = (value: number) => (Math.abs(value) < 0.005 ? 0 : value).toFixed(2);
 const clamp = (value: number, [low, high]: readonly [number, number]) => Math.min(high, Math.max(low, value));
 
-// Level lines in unit coordinates (0..1 across, 0..1 up), cached per separation. d3-contour closes rings
-// along the grid border, so rings are split there and only true level lines remain.
-const lineCache = new Map<string, [number, number][][]>();
-function levelLines(direction: Direction, d: number) {
-  const key = `${direction}:${d}`;
-  if (lineCache.has(key)) return lineCache.get(key)!;
-  const values = landscape(direction, d, grid.cols, grid.rows);
-  const low = Math.min(...values);
-  const onBorder = ([x, y]: number[]) => x <= 0 || y <= 0 || x >= grid.cols || y >= grid.rows;
-  const lines: [number, number][][] = [];
-  for (const { coordinates } of contours().size([grid.cols, grid.rows]).thresholds(Array.from({ length: 11 }, (_, k) => low + 0.01 * 2 ** k))(values)) {
-    for (const ring of coordinates.flat()) {
-      let run: [number, number][] = [];
-      for (const point of ring) {
-        if (onBorder(point)) { if (run.length > 1) lines.push(run); run = []; }
-        else run.push([(point[0] - 0.5) / (grid.cols - 1), (point[1] - 0.5) / (grid.rows - 1)]);
-      }
-      if (run.length > 1) lines.push(run);
-    }
-  }
-  lineCache.set(key, lines);
-  return lines;
-}
 const linesPath = (lines: [number, number][][], top: number) => lines.map(line => line.map(([u, v], i) =>
   `${i ? 'L' : 'M'}${(land.left + u * (land.right - land.left)).toFixed(1)} ${(top + panelHeight - v * panelHeight).toFixed(1)}`).join('')).join('');
 
-// Forward KL's only minimum is p's moments. Reverse KL's candidates are the centre and each peak:
-// descend from each and merge, since below d_c the peak starts roll back to the centre.
-const minimaCache = new Map<string, Fit[]>();
-function minima(direction: Direction, d: number) {
-  const key = `${direction}:${d}`;
-  if (minimaCache.has(key)) return minimaCache.get(key)!;
-  const moments = { mean: 0, logSd: 0.5 * Math.log(peakSd ** 2 + d * d) };
-  const found: Fit[] = [];
-  for (const start of direction === 'forward' ? [] : [moments, { mean: -d, logSd: Math.log(peakSd) }, { mean: d, logSd: Math.log(peakSd) }]) {
-    const end = solve(direction, start, d).at(-1)!;
-    if (!found.some(f => Math.abs(f.mean - end.mean) < 0.05 && Math.abs(f.logSd - end.logSd) < 0.05)) found.push(end);
-  }
-  const result = direction === 'forward' ? [moments] : found;
-  minimaCache.set(key, result);
-  return result;
+// Landscapes come from a worker, newest request wins, so dragging the separation never blocks a frame.
+// Results are cached; until a new one lands the previous landscape stays on screen.
+function useLandscape(separation: number, enabled: boolean) {
+  const [results, setResults] = useState(() => new Map<number, LandscapeResult>());
+  const [shown, setShown] = useState<LandscapeResult | null>(null);
+  const worker = useRef<{ instance: Worker; busy: boolean; queued: number | null } | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    const instance = new Worker(new URL('./kl-landscape.worker.ts', import.meta.url), { type: 'module' });
+    const state = { instance, busy: false, queued: null as number | null };
+    instance.onmessage = ({ data }: MessageEvent<LandscapeResult>) => {
+      setResults(previous => new Map(previous).set(data.separation, data));
+      setShown(data);
+      if (state.queued !== null && state.queued !== data.separation) { instance.postMessage(state.queued); state.queued = null; }
+      else { state.busy = false; state.queued = null; }
+    };
+    worker.current = state;
+    return () => instance.terminate();
+  }, [enabled]);
+  useEffect(() => {
+    const state = worker.current;
+    if (!state) return;
+    const cached = results.get(separation);
+    if (cached) { setShown(cached); return; }
+    if (state.busy) state.queued = separation;
+    else { state.busy = true; state.instance.postMessage(separation); }
+  }, [separation, enabled]);
+  return shown;
 }
 
 export default function KLDirectionExplorer() {
   const id = useId();
   const svg = useRef<SVGSVGElement>(null);
   const [separation, setSeparation] = useState(2.5);
-  // Landscapes follow a deferred copy, so the slider thumb never waits for them.
-  const settled = useDeferredValue(separation);
   const [start, setStart] = useState<Fit>({ mean: 1, logSd: 0 });
   // Geometry is drawn only in the browser: server and browser floats differ in the last digits.
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
 
-  const paths = useMemo(() => ({ forward: solve('forward', start, settled), reverse: solve('reverse', start, settled) }), [settled, start]);
-  const scene = useMemo(() => ready && Object.fromEntries(rows.map(({ direction, top }) => [direction, {
-    contours: linesPath(levelLines(direction, settled), top),
-    minima: minima(direction, settled),
-    target: curve(x => Math.exp(logTarget(x, settled)), top),
-  }])) as Record<Direction, { contours: string; minima: Fit[]; target: string }>, [ready, settled]);
+  const paths = useMemo(() => ({ forward: solve('forward', start, separation), reverse: solve('reverse', start, separation) }), [separation, start]);
+  const field = useLandscape(separation, ready);
+  const contourPaths = useMemo(() => field && Object.fromEntries(rows.map(({ direction, top }) => [direction, linesPath(field.scenes[direction].lines, top)])) as Record<Direction, string>, [field]);
+  const targets = useMemo(() => Object.fromEntries(rows.map(({ direction, top }) => [direction, curve(x => Math.exp(logTarget(x, separation)), top)])) as Record<Direction, string>, [separation]);
 
   const pickStart = (event: PointerEvent<SVGSVGElement>) => {
     if (event.type === 'pointermove' && !event.currentTarget.hasPointerCapture(event.pointerId)) return;
@@ -117,7 +102,7 @@ export default function KLDirectionExplorer() {
       <MotionFeatures>
       <svg ref={svg} viewBox="0 0 480 320" role="img" aria-labelledby={`${id}-desc`} onPointerDown={pickStart} onPointerMove={pickStart}>
         <desc id={`${id}-desc`}>{ready
-          ? `Peaks at ±${settled}. Forward KL settles at mean ${show(paths.forward.at(-1)!.mean)}, sd ${show(Math.exp(paths.forward.at(-1)!.logSd))}; reverse KL at mean ${show(paths.reverse.at(-1)!.mean)}, sd ${show(Math.exp(paths.reverse.at(-1)!.logSd))}.`
+          ? `Peaks at ±${separation}. Forward KL settles at mean ${show(paths.forward.at(-1)!.mean)}, sd ${show(Math.exp(paths.forward.at(-1)!.logSd))}; reverse KL at mean ${show(paths.reverse.at(-1)!.mean)}, sd ${show(Math.exp(paths.reverse.at(-1)!.logSd))}.`
           : 'Forward KL fits one Gaussian across both peaks; reverse KL fits one peak.'}</desc>
         {rows.map(({ direction, label, top }) => {
           const path = paths[direction];
@@ -127,15 +112,15 @@ export default function KLDirectionExplorer() {
             <g key={direction}>
               <text className="kl-label" x={density.left} y={top - 8}>{label}</text>
               {ready && <text className="kl-value" x={land.right} y={top - 8} textAnchor="end">
-                μ <tspan data-testid={`${direction}-mean`}>{show(fit.mean)}</tspan>  σ <tspan data-testid={`${direction}-sd`}>{show(Math.exp(fit.logSd))}</tspan>  KL <tspan data-testid={`${direction}-kl`}>{show(divergence(direction, fit, settled))}</tspan>
+                μ <tspan data-testid={`${direction}-mean`}>{show(fit.mean)}</tspan>  σ <tspan data-testid={`${direction}-sd`}>{show(Math.exp(fit.logSd))}</tspan>  KL <tspan data-testid={`${direction}-kl`}>{show(divergence(direction, fit, separation))}</tspan>
               </text>}
               <line className="plot-axis" x1={density.left} x2={density.right} y1={bottom} y2={bottom} />
               <rect className="kl-frame" x={land.left} y={top} width={land.right - land.left} height={panelHeight} />
-              {scene && <>
-                <path className="kl-target" d={`${scene[direction].target}L${density.right} ${bottom}L${density.left} ${bottom}Z`} />
+              {ready && <>
+                <path className="kl-target" d={`${targets[direction]}L${density.right} ${bottom}L${density.left} ${bottom}Z`} />
                 <FitCurve fit={fit} top={top} />
-                <path className="kl-contour" d={scene[direction].contours} />
-                {scene[direction].minima.map((m, i) => (
+                {contourPaths && <path className="kl-contour" d={contourPaths[direction]} />}
+                {field?.scenes[direction].minima.map((m, i) => (
                   <path key={i} className="kl-minimum" d={`M${landX(m.mean) - 4} ${landY(m.logSd, top) - 4}l8 8m0 -8l-8 8`} />
                 ))}
                 <polyline className="kl-path" points={path.map(p => `${landX(p.mean).toFixed(1)},${landY(p.logSd, top).toFixed(1)}`).join(' ')} />
