@@ -25,3 +25,20 @@
   .explorer-controls { grid-template-columns: 1fr 1fr; gap: 4px 12px; }
   .explorer button { justify-self: start; grid-column: 1 / -1; }
 }
+.kl-explorer .MafsView {
+  --mafs-bg: transparent;
+  --mafs-fg: var(--ink);
+  --mafs-origin-color: var(--muted);
+  --mafs-line-color: var(--line);
+  --mafs-axis-stroke-width: 0.6px;
+  font-family: var(--ui-font);
+}
+.kl-explorer .explorer-controls { grid-template-columns: 1fr 1fr; }
+.kl-explorer .kl-scrub { grid-column: 1 / -1; }
+.kl-row { margin-top: 10px; }
+.kl-readout { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 0 0 4px; font: 15px var(--ui-font); font-variant-numeric: tabular-nums; }
+.kl-readout output { color: var(--accent); }
+.kl-views { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.kl-landscape { cursor: crosshair; }
+.kl-regime { margin: 0 0 8px; font: 14px var(--ui-font); font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) { .kl-views { grid-template-columns: 1fr; } }

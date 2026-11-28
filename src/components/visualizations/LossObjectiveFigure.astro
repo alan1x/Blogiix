@@ -1,5 +1,5 @@
 ---
-interface Props { kind: 'equivalence' | 'regression' | 'logits' }
+interface Props { kind: 'equivalence' | 'regression' }
 const { kind } = Astro.props;
 const entropy = -0.7 * Math.log(0.7) - 0.3 * Math.log(0.3);
 const graphs = {
@@ -18,14 +18,6 @@ const graphs = {
     labels: ['Squared error', 'Absolute error'],
     curves: [(r: number) => r * r, (r: number) => Math.abs(r)],
     caption: 'Gaussian noise gives squared error; Laplace noise gives absolute error, after removing fixed constants. Far from zero, the quadratic penalty grows faster.',
-  },
-  logits: {
-    title: 'Stable loss from raw logits',
-    xMin: -12, xMax: 12, yMax: 13,
-    xLabel: 'Wrong-class logit − target logit', yLabel: 'Loss (nats)',
-    labels: ['Binary categorical cross-entropy'],
-    curves: [(gap: number) => Math.max(gap, 0) + Math.log1p(Math.exp(-Math.abs(gap)))],
-    caption: 'For two classes, stable cross-entropy is max(d, 0) + ln(1 + exp(−|d|)). Confident mistakes increase the loss almost linearly, without first computing tiny probabilities.',
   },
 };
 const graph = graphs[kind];

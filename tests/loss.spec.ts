@@ -33,7 +33,6 @@ test('the companion follows sections on wide screens and returns inline on mobil
     ['The algebraic collapse', 'The same minimum, a constant apart'],
     ['One principle, many masks', 'Two assumptions, two penalties'],
     ['The catch: direction matters', 'Forward and reverse KL'],
-    ['The PyTorch reality check', 'Stable loss from raw logits'],
   ];
   for (const [section, title] of stages) {
     await page.getByRole('navigation', { name: 'Article sections' }).getByRole('link', { name: section, exact: true }).click();
@@ -45,6 +44,35 @@ test('the companion follows sections on wide screens and returns inline on mobil
   await page.setViewportSize({ width: 390, height: 850 });
   await expect(companion).toBeHidden();
   await expect(page.locator('.prose').getByRole('slider', { name: 'Assumed sunshine' })).toHaveValue('45');
-  await expect(page.locator('.prose [data-companion-section]')).toHaveCount(5);
+  await expect(page.locator('.prose [data-companion-section]')).toHaveCount(4);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('KL direction descent reaches the closed-form optima and shows the valley regimes', async ({ page }) => {
+  await page.goto('./articles/loss_function_article/');
+  const sections = page.getByRole('navigation', { name: 'Article sections' });
+  if (await sections.isVisible()) await sections.getByRole('link', { name: 'The catch: direction matters', exact: true }).click();
+  const separation = page.getByRole('slider', { name: 'Peak separation' });
+  await separation.scrollIntoViewIfNeeded();
+  await expect(separation).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Replay descent' })).toBeVisible({ timeout: 6000 });
+  // Oracles: forward KL ends at μ = 0, σ = √(s² + d²); reverse KL on one peak costs ln 2 (scripts/verify-kl-direction.py).
+  await expect(page.getByTestId('forward-mean')).toHaveText('0.00');
+  await expect(page.getByText('σ = 2.55')).toBeVisible();
+  await expect(page.getByTestId('reverse-mean')).toHaveText('2.50');
+  await expect(page.getByTestId('reverse-kl')).toHaveText('0.69');
+  const progress = page.getByRole('slider', { name: 'Descent progress' });
+  await progress.fill('0');
+  await expect(page.getByTestId('reverse-mean')).toHaveText('1.00');
+  const start = page.getByRole('slider', { name: 'Starting mean' });
+  await start.fill('0');
+  await expect(page.getByRole('button', { name: 'Replay descent' })).toBeVisible({ timeout: 6000 });
+  await expect(page.getByTestId('reverse-mean')).toHaveText('0.00');
+  await start.fill('-2');
+  await expect(page.getByTestId('reverse-mean')).toHaveText('-2.50', { timeout: 6000 });
+  await separation.fill('1');
+  await expect(page.getByText('one reverse-KL valley, at the centre')).toBeVisible();
+  await expect(page.getByTestId('reverse-mean')).toHaveText('0.00', { timeout: 6000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

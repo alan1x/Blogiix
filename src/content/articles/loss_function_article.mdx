@@ -4,16 +4,20 @@ description: "How compression and curve-fitting meet in cross-entropy, KL diverg
 date: 2026-11-17
 draft: false
 references:
-  - title: "PyTorch: CrossEntropyLoss"
-    url: "https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html"
-  - title: "PyTorch: BCEWithLogitsLoss"
-    url: "https://docs.pytorch.org/docs/stable/generated/torch.nn.BCEWithLogitsLoss.html"
+  - title: "MacKay: Information Theory, Inference, and Learning Algorithms"
+    url: "https://www.inference.org.uk/itprnn/book.html"
+  - title: "Bishop: Pattern Recognition and Machine Learning, §10.1.2"
+    url: "https://www.microsoft.com/en-us/research/publication/pattern-recognition-machine-learning/"
+  - title: "Minka: Divergence measures and message passing (2005)"
+    url: "https://www.microsoft.com/en-us/research/publication/divergence-measures-and-message-passing/"
+  - title: "Kingma & Welling: Auto-Encoding Variational Bayes (reparameterization)"
+    url: "https://arxiv.org/abs/1312.6114"
 ---
 
 import LossExplorer from '../../components/visualizations/LossExplorer';
 import LossObjectiveFigure from '../../components/visualizations/LossObjectiveFigure.astro';
 import ScrollCompanion from '../../components/ScrollCompanion.astro';
-import directionFigure from '../../assets/loss-functions/kl-direction.svg';
+import KLDirectionExplorer from '../../components/visualizations/KLDirectionExplorer';
 
 ## A weather report under the ocean
 
@@ -111,55 +115,88 @@ Squared error behaves like spring energy: its restoring force grows with displac
   <LossObjectiveFigure kind="regression" />
 </div>
 
+Each noise model maps to a familiar objective, up to fixed constants:
+
+| Distribution of the observation | Negative log-likelihood, up to constants |
+| --- | --- |
+| Categorical | Cross-entropy |
+| Bernoulli | Binary cross-entropy |
+| Gaussian, fixed $\sigma$ | Mean squared error |
+| Laplace, fixed $b$ | Mean absolute error |
+
 These assumptions have consequences. Learn the variance or scale and its logarithmic normalization term must stay. Add regularization and the objective is no longer pure maximum likelihood. The equivalence identifies exactly which choices we made.
 
 ## The catch: direction matters
 
 Reverse the arguments: $D_{\mathrm{KL}}(q\Vert p)$ averages $\ln(q/p)$ under $q$, not $p$. The previous cancellation fails because the entropy term now belongs to the adjustable distribution.
 
-Picture two well-separated peaks in $p$, but restrict $q$ to a single Gaussian.
+Make the compromise concrete. Let the target be two equal peaks,
+
+$$
+p(x)=\tfrac12\,\mathcal N(x;-d,s^2)+\tfrac12\,\mathcal N(x;d,s^2),
+$$
+
+and restrict the model to one Gaussian, $q=\mathcal N(\mu,\sigma^2)$. No choice of $\mu,\sigma$ reproduces $p$, so each direction must decide what to sacrifice.
+
+**Forward KL matches moments.** Only the cross-entropy term depends on $q$, and the Gaussian log-density is quadratic in $x$:
+
+$$
+D_{\mathrm{KL}}(p\Vert q)
+=\frac{\mathbb E_p\!\left[(x-\mu)^2\right]}{2\sigma^2}+\ln\sigma+\text{const}.
+$$
+
+Setting both partial derivatives to zero gives
+
+$$
+\begin{aligned}
+\frac{\partial}{\partial\mu}:&\quad -\frac{\mathbb E_p[x-\mu]}{\sigma^2}=0
+&&\Longrightarrow\quad \mu^\star=\mathbb E_p[x]=0,\\
+\frac{\partial}{\partial\sigma}:&\quad -\frac{\mathbb E_p[(x-\mu)^2]}{\sigma^3}+\frac1\sigma=0
+&&\Longrightarrow\quad \sigma^{\star2}=\operatorname{Var}_p[x]=s^2+d^2.
+\end{aligned}
+$$
+
+This is the only stationary point, so it is the global minimum. The best Gaussian sits in the valley at $\mu=0$, where $p$ is nearly empty, with a width stretched to reach both peaks: **mass-covering** can produce an unrepresentative average.
+
+**Reverse KL averages the target's score.** Split the reverse divergence into $q$'s own entropy and a cross term:
+
+$$
+D_{\mathrm{KL}}(q\Vert p)=-H(q)-\mathbb E_q[\ln p(x)],
+\qquad H(q)=\ln\sigma+\tfrac12\ln(2\pi e).
+$$
+
+The entropy rewards spreading out; the cross term punishes every unit of $q$-mass placed where $\ln p$ is very negative. Write $x=\mu+\sigma\varepsilon$ with $\varepsilon\sim\mathcal N(0,1)$ to differentiate through the expectation:
+
+$$
+\begin{aligned}
+\frac{\partial}{\partial\mu}D_{\mathrm{KL}}(q\Vert p)&=-\mathbb E_\varepsilon\!\left[\partial_x\ln p(\mu+\sigma\varepsilon)\right],\\
+\frac{\partial}{\partial\sigma}D_{\mathrm{KL}}(q\Vert p)&=-\frac1\sigma-\mathbb E_\varepsilon\!\left[\varepsilon\,\partial_x\ln p(\mu+\sigma\varepsilon)\right].
+\end{aligned}
+$$
+
+A stationary point needs $p$'s score, $\partial_x\ln p$, to average to zero under $q$. By symmetry, that always happens at $\mu=0$; when the peaks are far enough apart, it also happens near each peak. When $d\gg s$, $q=\mathcal N(\pm d,s^2)$ nearly coincides with one mixture component, so $\ln p\approx\ln\tfrac12+\ln\mathcal N(x;\pm d,s^2)$ on its support and
+
+$$
+D_{\mathrm{KL}}(q\Vert p)\approx -H(q)+\ln 2+H(q)=\ln 2\approx 0.693\ \text{nats}.
+$$
+
+Ignoring half of reality costs reverse KL a single bit. Forward KL would charge that same $q$ without bound as $d$ grows, because $p$'s other peak falls where $q$ is vanishingly small. This **mode-seeking** behavior is a tendency under restricted model families, not a universal theorem: if $q$ can represent $p$ exactly, both directions reach zero at $q=p$.
 
 <div data-companion-section="the-catch-direction-matters">
-  <figure class="explorer direction-figure">
-    <div class="explorer-header"><span class="explorer-equation">Forward and reverse KL</span></div>
-    <img src={directionFigure.src} width="960" height="480" alt="Numerically fitted single Gaussians approximate a two-peaked target. Forward KL spans both peaks with its mean in the valley; reverse KL concentrates around one peak." />
-    <figcaption>A single Gaussian must compromise: forward KL covers both peaks, while reverse KL favors one of these well-separated peaks.</figcaption>
-  </figure>
+  <KLDirectionExplorer client:visible />
 </div>
 
-Forward KL asks whether $q$ explains every place reality visits. Where $p$ has mass, driving $q$ toward zero makes the penalty diverge. The best Gaussian matches the target's mean and variance, spanning both peaks. Its center lands in the valley, where few observations occur: **mass-covering** can produce an unrepresentative average.
+**Where the one-peak valleys come from.** Which stationary points are minima depends on curvature. Differentiating the score once more gives
 
-Reverse KL asks whether places $q$ visits are plausible under $p$. Valley mass is expensive when $p$ is tiny there; if $p$ is zero on a region with positive $q$ mass, divergence is infinite. For widely separated peaks, concentrating near one can be cheaper than covering both.
+$$
+\partial_x^2\ln p(x)=-\frac{1}{s^2}+\frac{4d^2}{s^4}\,r(x)\bigl(1-r(x)\bigr),
+\qquad r(x)=\frac{1}{1+e^{-2dx/s^2}},
+$$
 
-This **mode-seeking** behavior is a tendency under restricted model families, not a universal theorem. If $q$ can represent $p$ exactly, both directions reach zero at $q=p$. Direction matters when approximation forces a compromise.
+where $r$ is the responsibility of the right-hand peak. In the valley, $r(1-r)$ approaches $\tfrac14$, so for $d>s$ the log-density curves upward there. That is the algebraic trace of the gap between the peaks. At the centred fit, the curvature of reverse KL along $\mu$ is $-\mathbb E_\varepsilon\!\left[\partial_x^2\ln p(\sigma\varepsilon)\right]$. A wide $q$ averages the upward valley against the downward flanks, and the flanks win: numerically, the centred fit stays a local minimum across the whole range shown, up to $d=6s$.
 
-## The PyTorch reality check
+What changes with $d$ is what appears beside it. The figure keeps $s=\tfrac12$. Below $d_c\approx1.21$ ($d/s\approx2.42$), the centred fit is reverse KL's only minimum. At $d_c$, a minimum and a saddle are born together on each side. Past $d_g\approx1.40$ ($d/s\approx2.80$), those one-peak minima are cheaper than the centred one. Neither threshold has a closed form; both come from solving the stationarity conditions numerically. An independent SciPy computation reproduces them, along with $\sigma^\star=\sqrt{s^2+d^2}$ and the $\ln2$ limit.
 
-The practical trap is applying softmax before `nn.CrossEntropyLoss`. This loss expects **raw logits**, not input probabilities; it applies log-softmax internally. Passing probabilities makes it normalize them again, changing the objective. See the [PyTorch documentation](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html).
-
-For target class $y$, the loss is $-z_y+\operatorname{LSE}(z)$. Compute log-sum-exp as $m+\ln\sum_j e^{z_j-m}$, with $m=\max_j z_j$. Shifted exponents cannot overflow; the sum contains $e^0=1$. Tiny terms may underflow harmlessly. We avoid taking the logarithm of a rounded-to-zero probability, which gives negative infinity, not automatically NaN.
-
-<div data-companion-section="the-pytorch-reality-check">
-  <LossObjectiveFigure kind="logits" />
-</div>
-
-```python
-import torch
-from torch import nn
-
-logits = torch.tensor([[1000.0, -1000.0]])
-target = torch.tensor([1])  # integer class index
-loss = nn.CrossEntropyLoss()(logits, target)
-assert torch.isfinite(loss) and loss.item() == 2000.0
-```
-
-The binary counterpart, [`BCEWithLogitsLoss`](https://docs.pytorch.org/docs/stable/generated/torch.nn.BCEWithLogitsLoss.html), combines sigmoid and binary cross-entropy for stability. These defaults translate likelihoods into familiar objectives; regression equivalences assume fixed noise scales:
-
-| Distribution | Objective, up to fixed constants | PyTorch class |
-| --- | --- | --- |
-| Categorical | Cross-entropy / negative log-likelihood | `nn.CrossEntropyLoss` |
-| Bernoulli | Binary cross-entropy | `nn.BCEWithLogitsLoss` |
-| Gaussian | Mean squared error | `nn.MSELoss` |
-| Laplace | Mean absolute error | `nn.L1Loss` |
+So reverse KL does not choose a peak; the starting point does. The descent rolls into whichever valley it starts above, and from a start on the symmetry axis $\mu=0$ the gradient along $\mu$ vanishes, so it never leaves the centre. Forward KL's landscape has one valley at every separation. Direction matters precisely when approximation forces a compromise. Reverse KL is the objective behind standard variational inference, and Minka's $\alpha$-divergences interpolate between these two behaviors.
 
 <ScrollCompanion />
