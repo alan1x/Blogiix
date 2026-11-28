@@ -1,5 +1,4 @@
 ---
-import { site } from '../site';
 import '../styles/global.css';
 import 'katex/dist/katex.min.css';
 // Preloaded so body text renders in STIX on first paint instead of re-wrapping when it swaps in.
@@ -11,8 +10,8 @@ interface Props {
   articlePage?: boolean;
 }
 
-const { title, description = site.description, articlePage = false } = Astro.props;
-const pageTitle = title ? `${title} — ${site.title}` : site.title;
+const { title, description = 'A notebook of mathematical ideas to read, explore and understand step by step.', articlePage = false } = Astro.props;
+const pageTitle = title ? `${title} — Blogiix` : 'Blogiix';
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefined;
 ---
 

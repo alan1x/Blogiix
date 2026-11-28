@@ -1,9 +1,7 @@
 import { useTransform, type MotionValue } from 'motion/react';
 import * as m from 'motion/react-m';
-import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
-import { MotionFeatures } from './MotionFeatures';
-import { useSpringValue } from './useSpringValue';
-import '../../styles/loss-explorer.css';
+import { useId, useRef, useState } from 'react';
+import { dragHandlers, MotionFeatures, useHydrated, useSpringValue } from './figure';
 
 const reality = [0.6, 0.3, 0.1];
 const weather = ['Sunny', 'Rain', 'Storm'];
@@ -43,12 +41,10 @@ function Column({ index, q, target }: { index: number; q: MotionValue<number>; t
 
 export default function LossExplorer() {
   const id = useId();
-  const svg = useRef<SVGSVGElement>(null);
-  const dragging = useRef<number | null>(null);
-  const [ready, setReady] = useState(false);
+  const ready = useHydrated();
+  const dragging = useRef(0);
   const [sunny, setSunny] = useState(30);
   const [rain, setRain] = useState(30);
-  useEffect(() => setReady(true), []);
 
   const assumed = [sunny / 100, rain / 100, (100 - sunny - rain) / 100];
   const crossEntropy = -reality.reduce((sum, p, i) => sum + p * Math.log2(assumed[i]), 0);
@@ -62,22 +58,18 @@ export default function LossExplorer() {
     else if (index === 1) setRain(Math.min(percent, 100 - sunny));
     else setRain(100 - sunny - Math.min(percent, 100 - sunny));
   };
-  const drag = (event: PointerEvent<SVGSVGElement>) => {
-    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse());
-    if (event.type === 'pointerdown') {
-      if (point.y > bars.bottom + 24) return;
-      dragging.current = Math.max(0, Math.min(2, Math.floor((point.x - bars.left + 20) / bars.step)));
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } else if (!event.currentTarget.hasPointerCapture(event.pointerId) || dragging.current === null) return;
+  // The bar under the press is the one the drag adjusts.
+  const drag = dragHandlers((point, pressed) => {
+    if (pressed) dragging.current = Math.max(0, Math.min(2, Math.floor((point.x - bars.left + 20) / bars.step)));
     setFromBar(dragging.current, Math.round(Math.max(0, Math.min(1, (bars.bottom - point.y) / bars.height)) * 100));
-  };
+  }, point => point.y <= bars.bottom + 24);
 
   return (
     <figure className="explorer loss-explorer" aria-labelledby={`${id}-caption`}>
       <div className="explorer-header">
         <span className="explorer-equation">The price of a wrong assumption</span>
       </div>
-      <svg ref={svg} viewBox="0 0 480 312" role="img" aria-label="Reality versus your assumed weather probabilities, and the average code length they produce" onPointerDown={drag} onPointerMove={drag}>
+      <svg viewBox="0 0 480 312" role="img" aria-label="Reality versus your assumed weather probabilities, and the average code length they produce" {...drag}>
         <desc>{weather.map((name, i) => `${name}: reality ${reality[i] * 100}%, assumed ${Math.round(assumed[i] * 100)}%, code length ${format(codeLength(assumed[i]))} bits`).join('. ')}</desc>
         <line className="plot-axis" x1={bars.left - 10} x2={bill.right} y1={bars.bottom} y2={bars.bottom} />
         {weather.map((name, i) => (

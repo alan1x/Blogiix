@@ -3,7 +3,7 @@ import { contours } from 'd3-contour';
 import { landscape, peakSd, solve, type Direction, type Fit } from './kl-direction';
 
 export type LandscapeResult = { separation: number; scenes: Record<Direction, { lines: [number, number][][]; minima: Fit[] }> };
-export const grid = { cols: 61, rows: 41 };
+const grid = { cols: 61, rows: 41 };
 
 // Level lines in unit coordinates (0..1 across, 0..1 up). d3-contour closes rings along the grid
 // border, so rings are split there and only true level lines remain.

@@ -44,7 +44,7 @@ export function divergence(direction: Direction, { mean, logSd }: Fit, d: number
   return -logSd - 0.5 * Math.log(2 * Math.PI * Math.E) - expect(e => logTarget(mean + sd * e, d));
 }
 
-export function gradient(direction: Direction, { mean, logSd }: Fit, d: number): Fit {
+function gradient(direction: Direction, { mean, logSd }: Fit, d: number): Fit {
   const variance = Math.exp(2 * logSd);
   if (direction === 'forward') return { mean: mean / variance, logSd: 1 - (s2 + d * d + mean * mean) / variance };
   const sd = Math.sqrt(variance);

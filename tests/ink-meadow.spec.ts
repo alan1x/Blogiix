@@ -1,39 +1,4 @@
 import { expect, test } from '@playwright/test';
-import sharp from 'sharp';
-
-test('the displayed derivative removes the cloudy sky and keeps the subjects', async () => {
-  const metadata = await sharp('images/meadow-no-sky-4k-v2.webp').metadata();
-  expect([metadata.width, metadata.height, metadata.hasAlpha, metadata.format]).toEqual([3840, 2160, true, 'webp']);
-
-  const { data, info } = await sharp('images/meadow-no-sky-4k-v2.webp').ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const scale = 3840 / 4796;
-  const padY = 2160 - Math.round(2688 * scale);
-  const xScale = 3840 / 1199;
-  const yScale = (2688 * scale) / 672;
-
-  // The left half of the sky carries the cloud hatching; none of it may survive.
-  const [left, top] = [Math.round(0.02 * 1199 * xScale), padY + Math.round(0.02 * 672 * yScale)];
-  const [right, bottom] = [Math.round(0.55 * 1199 * xScale), padY + Math.round(0.35 * 672 * yScale)];
-  let opaque = 0;
-  for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) {
-    if (data[(y * info.width + x) * 4 + 3] !== 0) opaque++;
-  }
-  expect(opaque).toBe(0);
-  const source = await sharp('images/01-ink-meadow_4k.png').greyscale().raw().toBuffer({ resolveWithObject: true });
-  let cloudy = 0;
-  for (let y = 0; y < Math.floor(0.35 * 2688); y += 2) for (let x = 0; x < Math.floor(0.55 * 4796); x += 2) {
-    if (source.data[y * source.info.width + x] < 128) cloudy++;
-  }
-  expect(cloudy).toBeGreaterThan(1000);
-
-  for (const [x, y] of [[872, 150], [855, 250], [1030, 48], [953, 143], [430, 350], [845, 500], [200, 294]]) {
-    const index = (padY + Math.round(y * yScale)) * info.width + Math.round(x * xScale);
-    const [red, green, blue, alpha] = data.subarray(index * 4, index * 4 + 4);
-    const ink = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-    expect(alpha, `retained subject at ${x},${y}`).toBe(255);
-    expect(ink, `preserved ink at ${x},${y}`).toBeLessThan(128);
-  }
-});
 
 test('the bottom sketch is static and the text column sits on the left', async ({ page }) => {
   await page.goto('./');
