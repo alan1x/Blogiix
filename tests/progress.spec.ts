@@ -9,10 +9,10 @@ test('the left contents rail follows reading progress', async ({ page }, testInf
   }
   const progress = navigation.getByRole('progressbar', { name: 'Reading progress' });
   await expect(progress).toHaveAttribute('aria-valuenow', '0');
-  const section = page.getByRole('heading', { name: 'The floor and the gap', exact: true });
+  const section = page.getByRole('heading', { name: 'The gap: KL divergence', exact: true });
   await section.scrollIntoViewIfNeeded();
-  await navigation.getByRole('link', { name: 'The floor and the gap', exact: true }).click();
-  await expect(navigation.getByRole('link', { name: 'The floor and the gap', exact: true })).toHaveAttribute('aria-current', 'location');
+  await navigation.getByRole('link', { name: 'The gap: KL divergence', exact: true }).click();
+  await expect(navigation.getByRole('link', { name: 'The gap: KL divergence', exact: true })).toHaveAttribute('aria-current', 'location');
   await expect.poll(async () => Number(await progress.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
   await page.getByRole('article').getByRole('link', { name: 'Back to articles', exact: true }).scrollIntoViewIfNeeded();
   await expect(progress).toHaveAttribute('aria-valuenow', '100');

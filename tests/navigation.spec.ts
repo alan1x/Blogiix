@@ -9,8 +9,8 @@ test('compact navigation, numbered references and return to the index', async ({
   await contents.locator('summary').click();
   await expect(contents).not.toHaveAttribute('open');
   await contents.locator('summary').click();
-  await navigation.getByRole('link', { name: 'How a classifier is graded', exact: true }).click();
-  await expect.poll(() => decodeURIComponent(new URL(page.url()).hash)).toBe('#how-a-classifier-is-graded');
+  await navigation.getByRole('link', { name: 'Fitting by maximum likelihood', exact: true }).click();
+  await expect.poll(() => decodeURIComponent(new URL(page.url()).hash)).toBe('#fitting-by-maximum-likelihood');
   await expect(references).not.toHaveAttribute('open');
   await references.locator('summary').click();
   await expect(references).toHaveAttribute('open', '');
