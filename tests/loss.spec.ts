@@ -5,7 +5,7 @@ const reachFigure = (page: Page, index: number) => page.locator('.companion-anch
 
 test('predicted class probabilities change the loss, including perfect and impossible predictions', async ({ page }) => {
   await page.goto('./articles/loss_function_article/');
-  await reachFigure(page, 1);
+  await reachFigure(page, 0);
   const sunny = page.getByRole('slider', { name: 'Predicted cat' });
   await expect(sunny).toBeEnabled();
   await expect(page.getByTestId('kl-gap')).toHaveText('0.277');
@@ -33,16 +33,16 @@ test('each figure arrives with its paragraph on wide screens and returns inline 
   const companion = page.getByRole('complementary', { name: 'Section illustration' });
   // Nothing competes with the opening paragraphs.
   await expect(companion.locator('[data-companion-section]').filter({ visible: true })).toHaveCount(0);
-  await reachFigure(page, 1);
+  await reachFigure(page, 0);
   const sunny = companion.getByRole('slider', { name: 'Predicted cat' });
   await sunny.fill('45');
-  const titles: [number, string][] = [[0, 'A spring and a pulley'], [2, 'Same slope, a constant apart'], [3, 'Forward and reverse KL']];
+  const titles: [number, string][] = [[1, 'Same slope, a constant apart'], [2, 'A spring and a pulley'], [3, 'Forward and reverse KL']];
   for (const [index, title] of titles) {
     await reachFigure(page, index);
     await expect(companion.getByText(title, { exact: true })).toBeVisible();
     await expect(companion.locator('[data-companion-section]').filter({ visible: true })).toHaveCount(1);
   }
-  await reachFigure(page, 1);
+  await reachFigure(page, 0);
   await expect(sunny).toHaveValue('45');
   await page.setViewportSize({ width: 390, height: 850 });
   await expect(companion).toBeHidden();
@@ -77,12 +77,12 @@ test('KL direction explorable reaches the closed-form optima and shows the valle
 
 test('conceptual figures: equal gradients a constant apart, and the outlier pulls only squared error', async ({ page }) => {
   await page.goto('./articles/loss_function_article/');
-  await reachFigure(page, 2);
+  await reachFigure(page, 1);
   const q = page.getByRole('slider', { name: 'Predicted probability q' });
   await expect(q).toBeEnabled();
   await q.fill('0.4');
   await expect(page.getByRole('img', { name: /At q = 0\.40 both objectives have slope -1\.25; their gap is H\(p\) = 0\.61 nats\./ })).toBeAttached();
-  await reachFigure(page, 0);
+  await reachFigure(page, 2);
   const outlier = page.getByRole('slider', { name: 'Outlier height' });
   await expect(outlier).toBeEnabled();
   await outlier.fill('11');

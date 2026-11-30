@@ -5,15 +5,8 @@ html { scroll-behavior: smooth; }
 .article-navigation details[open] > nav, .article-navigation details[open] > ol { animation: disclose 160ms ease-out; }
 @keyframes disclose { from { opacity: 0; } to { opacity: 1; } }
 .article-navigation ul, .article-navigation ol { list-style: none; margin: 0 0 8px; padding: 0; }
-.section-list a { display: block; padding-block: 4px; }
-.contents-list { position: relative; padding-left: 16px; }
-.contents-track { position: absolute; left: 2px; top: var(--track-start, 12px); height: var(--track-length, calc(100% - 24px)); width: 1px; background: var(--line); }
-.contents-track span { display: block; width: 100%; height: 100%; background: var(--ink); transform: scaleY(var(--reading-progress, 0)); transform-origin: top; }
-.section-list li { position: relative; }
-.section-list li::before { content: ''; position: absolute; left: -16px; top: calc(50% - 2px); width: 5px; height: 5px; border-radius: 50%; background: var(--line); }
-.section-list li.is-read::before { background: var(--ink); }
-.section-list a[aria-current="location"] { color: var(--ink); text-decoration-thickness: 2px; }
-.section-list .subsection { padding-left: 12px; }
+.reading-progress { position: fixed; inset: 0 0 auto; z-index: 10; height: 2px; background: var(--line); }
+.reading-progress span { display: block; height: 100%; background: var(--ink); transform: scaleX(var(--reading-progress, 0)); transform-origin: left; }
 .reference-list li { padding: 4px 0; }
 .reference-list li + li { margin-top: 4px; }
 
@@ -21,7 +14,6 @@ html { scroll-behavior: smooth; }
   .shell.with-sidebar { width: min(100% - 64px, 76ch); margin-left: 32px; }
   .article-navigation { position: static; width: auto; max-height: none; border-bottom: 1px solid var(--line); padding: 0 0 4px; margin: 0; }
   .article-navigation summary { min-height: 44px; display: list-item; padding-block: 12px; }
-  .section-list a { padding-block: 6px; }
 }
 
 @media (max-width: 600px) {

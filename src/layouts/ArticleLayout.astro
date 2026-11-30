@@ -1,12 +1,11 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import type { MarkdownHeading } from 'astro';
 import BaseLayout from './BaseLayout.astro';
 import ArticleNavigation from '../components/ArticleNavigation.astro';
 import '../styles/article-navigation.css';
 
-interface Props { article: CollectionEntry<'articles'>; headings: MarkdownHeading[] }
-const { article, headings } = Astro.props;
+interface Props { article: CollectionEntry<'articles'> }
+const { article } = Astro.props;
 const { title, description, date } = article.data;
 const formattedDate = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
@@ -15,7 +14,7 @@ const formattedDate = new Intl.DateTimeFormat('en-GB', {
 
 <BaseLayout title={title} description={description} articlePage>
   <div class="reading-layout">
-  <ArticleNavigation headings={headings} references={article.data.references} />
+  <ArticleNavigation references={article.data.references} />
   <article class="article">
     <header class="article-header">
       <h1>{title}</h1>

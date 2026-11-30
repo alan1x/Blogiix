@@ -4,13 +4,7 @@ test('compact navigation, numbered references and return to the index', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./articles/loss_function_article/');
   const navigation = page.getByRole('complementary', { name: 'Article navigation' });
-  const contents = navigation.locator('details').filter({ has: page.locator('summary', { hasText: 'Contents' }) });
   const references = navigation.locator('details').filter({ has: page.locator('summary', { hasText: 'References' }) });
-  await contents.locator('summary').click();
-  await expect(contents).not.toHaveAttribute('open');
-  await contents.locator('summary').click();
-  await navigation.getByRole('link', { name: 'Fitting by maximum likelihood', exact: true }).click();
-  await expect.poll(() => decodeURIComponent(new URL(page.url()).hash)).toBe('#fitting-by-maximum-likelihood');
   await expect(references).not.toHaveAttribute('open');
   await references.locator('summary').click();
   await expect(references).toHaveAttribute('open', '');

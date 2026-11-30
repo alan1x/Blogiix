@@ -1,28 +1,13 @@
 ---
-import type { MarkdownHeading } from 'astro';
 import type { CollectionEntry } from 'astro:content';
 
-interface Props {
-  headings: MarkdownHeading[];
-  references: CollectionEntry<'articles'>['data']['references'];
-}
-const { headings, references } = Astro.props;
-const sections = headings.filter(heading => heading.depth === 2 || heading.depth === 3);
+interface Props { references: CollectionEntry<'articles'>['data']['references'] }
+const { references } = Astro.props;
 ---
 
+<div class="reading-progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
 <aside class="article-navigation" aria-label="Article navigation">
   <a class="back-link" href={`${import.meta.env.BASE_URL}#articles`} aria-label="Back to articles"><span aria-hidden="true">&lt;</span></a>
-  {sections.length > 0 && <details open>
-    <summary>Contents</summary>
-    <nav aria-label="Article sections" class="contents-list">
-      <div class="contents-track" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
-      <ul class="section-list">
-        {sections.map(heading => <li class:list={{ subsection: heading.depth === 3 }}>
-          <a href={`#${heading.slug}`}>{heading.text}</a>
-        </li>)}
-      </ul>
-    </nav>
-  </details>}
   {references.length > 0 && <details class="reference-list">
     <summary>References</summary>
     <ol>
@@ -32,42 +17,17 @@ const sections = headings.filter(heading => heading.depth === 2 || heading.depth
 </aside>
 
 <script>
-  const contents = document.querySelector<HTMLElement>('.contents-list');
-  const progress = contents?.querySelector<HTMLElement>('[role="progressbar"]');
+  const progress = document.querySelector<HTMLElement>('.reading-progress');
   const article = document.querySelector<HTMLElement>('.article');
-  const sections = Array.from(contents?.querySelectorAll<HTMLAnchorElement>('a') ?? []).map(link => ({
-    link,
-    heading: document.getElementById(decodeURIComponent(link.hash.slice(1))),
-    item: link.parentElement!,
-  })).filter(section => section.heading !== null);
-
-  if (contents && progress && article && sections.length > 0) {
+  if (progress && article) {
     let scheduled = false;
+    // Progress runs from the article's top reaching the viewport top to its bottom reaching the viewport bottom.
     function updateProgress() {
       scheduled = false;
-      const readingLine = Math.min(innerHeight * 0.2, 120);
-      const positions = sections.map(section => section.heading!.getBoundingClientRect().top);
-      const atEnd = article!.getBoundingClientRect().bottom <= innerHeight + 2;
-      const current = positions.findLastIndex(top => top <= (atEnd ? innerHeight / 2 : readingLine));
-      sections.forEach((section, index) => {
-        if (index === current) section.link.setAttribute('aria-current', 'location');
-        else section.link.removeAttribute('aria-current');
-        section.item.classList.toggle('is-read', index <= current);
-      });
-      if (!contents!.closest('details')!.open) return;
-      const centers = sections.map(section => section.item.offsetTop + section.item.offsetHeight / 2);
-      const start = centers[0];
-      const length = centers.at(-1)! - start;
-      let position = start;
-      if (current >= 0) {
-        const next = current + 1;
-        const fraction = next < sections.length ? Math.max(0, Math.min(1, (readingLine - positions[current]) / (positions[next] - positions[current]))) : 0;
-        position = centers[current] + (next < sections.length ? (centers[next] - centers[current]) * fraction : 0);
-      }
-      const value = atEnd ? 1 : length > 0 ? (position - start) / length : current >= 0 ? 1 : 0;
-      contents!.style.setProperty('--track-start', `${start}px`);
-      contents!.style.setProperty('--track-length', `${length}px`);
-      contents!.style.setProperty('--reading-progress', String(value));
+      const box = article!.getBoundingClientRect();
+      const span = box.height - innerHeight;
+      const value = span > 0 ? Math.min(1, Math.max(0, -box.top / span)) : 1;
+      progress!.style.setProperty('--reading-progress', String(value));
       progress!.setAttribute('aria-valuenow', String(Math.round(value * 100)));
     }
     function scheduleProgress() {
@@ -77,10 +37,7 @@ const sections = headings.filter(heading => heading.depth === 2 || heading.depth
     }
     document.addEventListener('scroll', scheduleProgress, { passive: true });
     window.addEventListener('resize', scheduleProgress);
-    contents.closest('details')!.addEventListener('toggle', scheduleProgress);
-    const resize = new ResizeObserver(scheduleProgress);
-    resize.observe(article);
-    resize.observe(contents);
+    new ResizeObserver(scheduleProgress).observe(article);
     scheduleProgress();
   }
 </script>
