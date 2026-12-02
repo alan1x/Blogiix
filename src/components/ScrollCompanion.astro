@@ -16,16 +16,16 @@ import '../styles/scroll-companion.css';
       panel.before(anchor);
       return anchor;
     });
+    const sections = panels.map(panel => panel.closest<HTMLElement>('[data-reading-section]')!);
     const wide = matchMedia('(min-width: 1250px)');
     layout.append(companion);
 
-    // The figure shows once its place in the text passes the reading line, just below mid-screen, so the
-    // companion stays empty while the reader starts, and each figure arrives with the paragraph that needs it.
+    // Keep each figure until the next explanation reaches the reading line.
     let queued = false;
     function updatePanel() {
       queued = false;
-      const trigger = innerHeight * 0.55;
-      const current = anchors.findLastIndex(anchor => anchor.getBoundingClientRect().top < trigger);
+      const trigger = innerHeight * 0.4;
+      const current = sections.findLastIndex(section => section.getBoundingClientRect().top <= trigger);
       panels.forEach((panel, index) => { panel.hidden = wide.matches && index !== current; });
     }
     const queue = () => { if (!queued) { queued = true; requestAnimationFrame(updatePanel); } };
