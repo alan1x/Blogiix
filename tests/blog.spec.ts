@@ -33,3 +33,23 @@ test('text and equations work without JavaScript', async ({ browser, baseURL }) 
   await expect(page.locator('.katex').first()).toBeVisible();
   await context.close();
 });
+
+test('article stays within 1200 words and uses numbered source links', async ({ page }) => {
+  await page.goto('./articles/loss_function_article/');
+  const words = await page.locator('article, .scroll-companion').evaluateAll(elements => {
+    const text = elements.map(element => {
+      const copy = element.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll('.katex, script, style, time, noscript').forEach(node => node.remove());
+      return copy.textContent;
+    }).join(' ');
+    return (text.match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu) ?? []).length;
+  });
+  expect(words).toBeLessThanOrEqual(1200);
+  for (const number of [1, 2, 3]) {
+    const citation = page.locator('.prose').getByRole('link', { name: `[${number}]`, exact: true }).first();
+    await expect(citation).toHaveAttribute('href', `#ref-${number}`);
+    await citation.click();
+    await expect(page.locator(`#ref-${number}`)).toBeVisible();
+    await expect(page.locator(`#ref-${number}`)).toContainText(`[${number}]`);
+  }
+});
