@@ -28,8 +28,16 @@ export default function ELBOFigure() {
   const gap = posteriorKL(mean, spread);
   const handleX = useTransform(animatedMean, value => 240 + value * 54);
   const handleY = useTransform(animatedSpread, value => 220 - 170 / (value * Math.sqrt(2 * Math.PI)));
-  const changeMean = (value: number) => { if (Number.isFinite(value)) setMean(Math.round(Math.min(2, Math.max(-2, value)) * 100) / 100); };
-  const changeSpread = (value: number) => { if (Number.isFinite(value)) setSpread(Math.round(Math.min(1.5, Math.max(0.5, value)) * 100) / 100); };
+  const changeMean = (value: number) => {
+    const next = Number.isFinite(value) ? Math.round(Math.min(2, Math.max(-2, value)) * 100) / 100 : mean;
+    setMean(next);
+    return next;
+  };
+  const changeSpread = (value: number) => {
+    const next = Number.isFinite(value) ? Math.round(Math.min(1.5, Math.max(0.5, value)) * 100) / 100 : spread;
+    setSpread(next);
+    return next;
+  };
   const drag = dragHandlers(point => {
     changeMean((point.x - 240) / 54);
     changeSpread(170 / (Math.max(1, 220 - point.y) * Math.sqrt(2 * Math.PI)));
@@ -71,15 +79,16 @@ export default function ELBOFigure() {
           <text className="concept-label" x="24" y="271">log evidence · fixed at −1</text>
         </svg>
       </MotionFeatures>
+      {/* Commit edits on blur or Enter so minus signs and decimals can be typed naturally. */}
       <details className="exact-values"><summary>Set exact values</summary>
       <div className="explorer-controls">
         <div className="explorer-control">
           <label htmlFor={`${id}-mean`}>Approximate mean <output aria-hidden="true">{mean.toFixed(2)}</output></label>
-          <input id={`${id}-mean`} type="number" min="-2" max="2" step="0.01" value={mean} disabled={!ready} onChange={event => changeMean(event.currentTarget.valueAsNumber)} />
+          <input id={`${id}-mean`} type="number" min="-2" max="2" step="0.01" key={mean} defaultValue={mean} disabled={!ready} onBlur={event => { event.currentTarget.value = String(changeMean(event.currentTarget.valueAsNumber)); }} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
         </div>
         <div className="explorer-control">
           <label htmlFor={`${id}-spread`}>Approximate spread <output aria-hidden="true">{spread.toFixed(2)}</output></label>
-          <input id={`${id}-spread`} type="number" min="0.5" max="1.5" step="0.01" value={spread} disabled={!ready} onChange={event => changeSpread(event.currentTarget.valueAsNumber)} />
+          <input id={`${id}-spread`} type="number" min="0.5" max="1.5" step="0.01" key={spread} defaultValue={spread} disabled={!ready} onBlur={event => { event.currentTarget.value = String(changeSpread(event.currentTarget.valueAsNumber)); }} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
         </div>
       </div>
       </details>

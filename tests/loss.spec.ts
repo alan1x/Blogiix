@@ -110,7 +110,9 @@ test('improving the posterior closes the exact ELBO gap without moving the evide
   const spread = figure.getByRole('spinbutton', { name: 'Approximate spread' });
   await expect(mean).toBeEnabled();
   await mean.fill('2');
+  await mean.press('Enter');
   await spread.fill('1');
+  await spread.press('Enter');
   // KL(N(2, 1) || N(0, 1)) = 2; log evidence is fixed at -1.
   await expect(figure.getByTestId('posterior-kl')).toHaveText('2.000');
   await expect(figure.getByTestId('elbo-value')).toHaveText('-3.000');
@@ -123,6 +125,7 @@ test('improving the posterior closes the exact ELBO gap without moving the evide
   await expect(figure.getByTestId('elbo-value')).toHaveText('-1.000');
   await expect(figure.getByTestId('log-evidence')).toHaveText('-1.000');
   await spread.fill('0.5');
+  await spread.press('Enter');
   await expect(figure.getByTestId('posterior-kl')).toHaveText('0.318');
   await figure.getByRole('button', { name: 'Improve approximation' }).press('Enter');
   await expect(spread).toHaveValue('0.75');
@@ -213,4 +216,34 @@ test('likelihood starts at maximum likelihood and cross-entropy switches at the 
     });
     await expect(companion.getByText(title, { exact: true })).toBeVisible();
   }
+});
+
+test('exact posterior fields accept naturally typed negative and fractional values', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./articles/loss_function_article/');
+  await reachFigure(page, 3);
+  const figure = page.locator('.elbo-explorer');
+  await figure.getByText('Set exact values', { exact: true }).click();
+  const mean = figure.getByRole('spinbutton', { name: 'Approximate mean' });
+  const spread = figure.getByRole('spinbutton', { name: 'Approximate spread' });
+  await mean.focus();
+  await mean.press('ControlOrMeta+A');
+  await mean.pressSequentially('-0.75');
+  await mean.press('Enter');
+  await expect(mean).toHaveValue('-0.75');
+  await spread.focus();
+  await spread.press('ControlOrMeta+A');
+  await spread.pressSequentially('0.75');
+  await spread.press('Enter');
+  await expect(spread).toHaveValue('0.75');
+  await expect(figure.getByTestId('posterior-kl')).toHaveText('0.350');
+  await spread.fill('');
+  await spread.press('Tab');
+  await expect(spread).toHaveValue('0.75');
+  await mean.fill('100');
+  await mean.press('Enter');
+  await expect(mean).toHaveValue('2');
+  await figure.getByRole('button', { name: 'Match posterior' }).press('Enter');
+  await expect(mean).toHaveValue('0');
+  await expect(spread).toHaveValue('1');
 });
