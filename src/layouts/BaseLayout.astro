@@ -1,6 +1,5 @@
 ---
 import '../styles/global.css';
-import 'katex/dist/katex.min.css';
 // Preloaded so body text renders in STIX on first paint instead of re-wrapping when it swaps in.
 import bodyFont from '@fontsource/stix-two-text/files/stix-two-text-latin-400-normal.woff2?url';
 
@@ -13,6 +12,7 @@ interface Props {
 const { title, description = 'A notebook of mathematical ideas to read, explore and understand step by step.', articlePage = false } = Astro.props;
 const pageTitle = title ? `${title} — Blogiix` : 'Blogiix';
 const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefined;
+const hasLandscape = Astro.slots.has('landscape');
 ---
 
 <!doctype html>
@@ -38,7 +38,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefin
     <link rel="icon" type="image/png" sizes="64x64" href={`${import.meta.env.BASE_URL}favicon.png`} />
     <title>{pageTitle}</title>
   </head>
-  <body class:list={{ frontpage: Astro.slots.has('landscape') }}>
+  <body class:list={{ frontpage: hasLandscape }}>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <header class="site-header">
       <button class="theme-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false" hidden>
@@ -54,9 +54,7 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefin
     <main class:list={['shell', { 'with-sidebar': articlePage }]}>
       <div id="main-content" tabindex="-1"><slot /></div>
     </main>
-    <div class="page-bottom">
-    <slot name="landscape" />
-    </div>
+    {hasLandscape && <div class="page-bottom"><slot name="landscape" /></div>}
   </body>
 </html>
 

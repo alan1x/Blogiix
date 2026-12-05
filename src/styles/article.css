@@ -1,10 +1,27 @@
+.article { margin: 12px 0 24px; }
+.article-header { margin-bottom: 12px; }
+.article-date { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
+.article h1 { font-size: clamp(26px, 4vw, 30px); margin: 0; }
+.prose > p, .prose > ul, .prose > ol { margin-block: 0 8px; }
+.prose h2 { font-size: 23px; margin: 20px 0 8px; scroll-margin-top: 12px; }
+.prose h3 { font-size: 20px; margin: 16px 0 8px; }
+.prose strong { font-weight: 700; }
+.prose li { margin-block: 4px; }
+.prose blockquote { margin: 12px 0; padding-left: 12px; color: var(--muted); }
+.prose blockquote p { margin: 0; }
+.prose img { max-width: 100%; height: auto; }
+.prose pre { overflow: auto; padding: 12px; font-size: 14px; line-height: 1.4; border: 1px solid var(--line); }
+.prose :not(pre) > code { font-size: 0.85em; overflow-wrap: anywhere; }
+.prose .katex-display { overflow-x: auto; overflow-y: hidden; padding-block: 4px; margin-block: 12px; }
+.article-end { margin-top: 8px; }
+
 html { scroll-behavior: smooth; }
 .shell.with-sidebar { width: min(100% - 248px, 76ch); margin-left: 224px; }
 .article-navigation { position: fixed; left: 16px; top: 4px; width: 180px; max-height: calc(100dvh - 24px); overflow-y: auto; padding: 4px; font-size: 14px; line-height: 1.4; }
 .article-navigation summary { cursor: pointer; padding-block: 8px; color: var(--ink); }
-.article-navigation details[open] > nav, .article-navigation details[open] > ol { animation: disclose 160ms ease-out; }
+.reference-list[open] > ol { animation: disclose 160ms ease-out; }
 @keyframes disclose { from { opacity: 0; } to { opacity: 1; } }
-.article-navigation ul, .article-navigation ol { list-style: none; margin: 0 0 8px; padding: 0; }
+.reference-list ol { list-style: none; margin: 0 0 8px; padding: 0; }
 .reading-progress { position: fixed; inset: 0 0 auto; z-index: 10; height: 2px; background: var(--line); }
 .reading-progress span { display: block; height: 100%; background: var(--ink); transform: scaleX(var(--reading-progress, 0)); transform-origin: left; }
 .reference-list li { padding: 4px 0; }
@@ -22,5 +39,5 @@ html { scroll-behavior: smooth; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .article-navigation details[open] > nav, .article-navigation details[open] > ol { animation: none; }
+  .reference-list[open] > ol { animation: none; }
 }

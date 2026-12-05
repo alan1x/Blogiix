@@ -1,7 +1,7 @@
-import { useReducedMotion } from 'motion/react';
+import { domAnimation, LazyMotion, useReducedMotion } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useId, useState } from 'react';
-import { MotionFeatures, useHydrated } from './figure';
+import { useHydrated } from './figure';
 
 const best = 0.65;
 const logLikelihood = (theta: number) => -0.25 - 6 * (theta - best) ** 2;
@@ -31,7 +31,7 @@ export default function LikelihoodFigure() {
     <figure className="explorer likelihood-explorer" aria-labelledby={`${id}-caption`}>
       <div className="explorer-header"><span className="explorer-equation">A peak becomes a valley</span></div>
       <div className="explorer-plot">
-        <MotionFeatures>
+        <LazyMotion features={domAnimation} strict>
           <svg viewBox="0 0 480 292" role="img" aria-label={`${stage.name}: ${optimum} at θ = 0.65. The vertical scale changes between steps.`}>
             <text className="concept-label" x="44" y="30">{stage.expression}</text>
             <line className="plot-axis" x1="44" x2="448" y1="250" y2="250" />
@@ -43,7 +43,7 @@ export default function LikelihoodFigure() {
               <m.circle className="concept-point" cx={toX(best)} r="5" initial={false} animate={{ cy: toY(stage.value(best), stage) }} transition={{ duration: reduced ? 0 : 0.24, ease: 'easeInOut' }} />
             </>}
           </svg>
-        </MotionFeatures>
+        </LazyMotion>
       </div>
       <div className="explorer-side">
         <div className="derivation-steps" aria-label="Transform the objective">

@@ -4,9 +4,6 @@
 export const peakSd = 0.5;
 export const meanRange = [-4, 4] as const;
 export const logSdRange = [Math.log(0.2), Math.log(3.5)] as const;
-// Reverse KL: one-peak minima appear at d_c and become the global minimum at d_g (SciPy, s = ½).
-export const peakMinimaAppear = 1.21;
-export const peakMinimaWin = 1.4;
 
 export type Direction = 'forward' | 'reverse';
 export type Fit = { mean: number; logSd: number };

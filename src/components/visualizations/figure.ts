@@ -1,9 +1,5 @@
 // Shared pieces for the interactive figures.
-import { domAnimation, LazyMotion } from 'motion/react';
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-
-// m.* elements bind motion values to the DOM once a feature set is loaded; domAnimation is the smallest.
-export const MotionFeatures = ({ children }: { children: ReactNode }) => <LazyMotion features={domAnimation} strict>{children}</LazyMotion>;
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 
 // Geometry renders only after hydration: server and browser floats differ in the last digits.
 export function useHydrated() {
