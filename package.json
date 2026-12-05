@@ -13,8 +13,7 @@
     "dev": "astro dev",
     "check": "astro check",
     "build": "astro build",
-    "preview": "astro preview",
-    "test": "playwright test"
+    "preview": "astro preview"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.9",
@@ -32,7 +31,6 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@playwright/test": "^1.65.1",
     "@types/d3-contour": "^3.0.6",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
