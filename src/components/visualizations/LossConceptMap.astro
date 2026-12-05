@@ -1,0 +1,177 @@
+---
+const nodes = {
+  likelihood: ['Maximize likelihood', 230, 28, 188, '#likelihood', 'Choose the parameters that make the observed data most probable.'],
+  logarithm: ['Log, negate, average', 105, 105, 164, '#likelihood', 'The log preserves the ranking. Negation turns the maximum into a minimum. Averaging preserves that minimum.'],
+  marginal: ['Integrate out z', 355, 105, 140, '#latent-likelihood', 'Average the decoder likelihood over latent values drawn from the prior.'],
+  nll: ['Negative log-likelihood', 105, 182, 178, '#likelihood', 'The loss is a sum of costs from the probabilities assigned to the observed targets.'],
+  evidence: ['Log evidence', 355, 182, 128, '#latent-likelihood', 'The exact log-likelihood of the image requires the marginal integral.'],
+  gaussian: ['Gaussian output', 66, 259, 120, '#squared-error', 'With fixed variance, taking the negative log brings the squared residual down from the exponent.'],
+  counts: ['Collect label terms', 201, 259, 128, '#cross-entropy', 'Identical label terms combine into a sum weighted by their observed frequencies.'],
+  bayes: ['Apply Bayes’ rule', 355, 259, 142, '#elbo', 'Substituting the joint divided by the evidence into posterior KL exposes a computable expectation.'],
+  mse: ['Squared error', 66, 336, 112, '#squared-error', 'Minimizing mean squared error gives the fixed-variance Gaussian maximum-likelihood fit.'],
+  ce: ['Cross-entropy', 201, 336, 122, '#cross-entropy', 'The average negative log-probability is cross-entropy for categorical predictions.'],
+  elbo: ['Maximize ELBO', 355, 336, 128, '#elbo', 'The posterior KL is nonnegative, so the ELBO lower-bounds the exact log evidence.'],
+  entropy: ['Target entropy', 66, 413, 112, '#entropy', 'The target’s average loss against itself stays fixed as the model changes.'],
+  subtract: ['Subtract entropy', 201, 413, 128, '#entropy', 'Taking away the fixed floor leaves exactly the penalty for mismatching the target distribution.'],
+  posterior: ['Posterior KL', 355, 413, 115, '#elbo', 'This reverse KL measures how far the bound lies below the evidence.'],
+  forward: ['Forward KL', 201, 490, 110, '#entropy', 'It averages under the target. With a fixed target it selects the same fit as cross-entropy.'],
+  split: ['Negate and split', 355, 490, 134, '#vae-loss', 'Factor the joint into decoder and prior. Negating the bound gives two terms to minimize.'],
+  reconstruction: ['Reconstruction', 124, 576, 154, '#vae-loss', 'A Gaussian pixel decoder uses squared error up to fixed scaling and offset. A Bernoulli decoder uses binary cross-entropy.'],
+  prior: ['Prior KL', 355, 576, 102, '#vae-loss', 'The second term in the training loss measures the encoder distribution against the prior.'],
+} as const;
+
+const operations: readonly string[] = ['logarithm', 'marginal', 'gaussian', 'counts', 'bayes', 'subtract', 'split'];
+
+const edges = [
+  ['likelihood', 'logarithm', 'M215 50 C215 69 105 63 105 81'],
+  ['likelihood', 'marginal', 'M245 50 C245 69 355 63 355 81'],
+  ['logarithm', 'nll', 'M105 127 V158'],
+  ['marginal', 'evidence', 'M355 127 V158'],
+  ['nll', 'gaussian', 'M80 204 C80 221 66 217 66 235'],
+  ['nll', 'counts', 'M137 204 C137 224 201 217 201 235'],
+  ['evidence', 'bayes', 'M355 204 V235'],
+  ['gaussian', 'mse', 'M66 281 V312'],
+  ['counts', 'ce', 'M201 281 V312'],
+  ['bayes', 'elbo', 'M355 281 V312', 'bound'],
+  ['ce', 'subtract', 'M201 358 V389'],
+  ['entropy', 'subtract', 'M122 413 H135'],
+  ['subtract', 'forward', 'M201 435 V466'],
+  ['elbo', 'posterior', 'M355 358 V389'],
+  ['elbo', 'split', 'M419 336 Q439 336 439 356 V470 Q439 490 424 490'],
+  ['split', 'reconstruction', 'M328 512 Q328 530 298 530 H160 Q124 530 124 552'],
+  ['split', 'prior', 'M355 512 V552'],
+  ['mse', 'reconstruction', 'M10 336 Q4 336 4 348 V552 Q4 576 45 576', 'reuse'],
+  ['ce', 'reconstruction', 'M262 336 Q280 336 280 356 V504 Q280 518 255 518 H151 Q99 518 99 552', 'reuse'],
+] as const;
+---
+
+<figure class="loss-map" aria-labelledby="loss-map-caption">
+  <figcaption id="loss-map-caption">How the training objectives connect</figcaption>
+  <p class="legend">
+    <span><i class="step-key"></i>Derivation step</span>
+    <span><i class="bound-key"></i>Lower bound</span>
+    <span><i class="reuse-key"></i>Loss reused</span>
+  </p>
+  <div class="network">
+    <svg viewBox="0 0 460 608" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <marker id="loss-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 L8 4 L0 8 Z" fill="context-stroke" />
+        </marker>
+      </defs>
+      {edges.map(([from, to, d, kind]) => (
+        <path class:list={['edge', kind]} data-from={from} data-to={to} d={d} marker-end="url(#loss-arrow)" />
+      ))}
+      <text x="366" y="378">gap</text>
+    </svg>
+    {Object.entries(nodes).map(([id, [label, x, y, width, href, note]]) => (
+      <button
+        type="button"
+        class:list={['vertex', { step: operations.includes(id) }]}
+        style={{ left: `${x / 4.6}%`, top: `${y}px`, width: `${width / 4.6}%` }}
+        data-node={id}
+        data-note={note}
+        data-derivation={href}
+        aria-description={[
+          ...edges.filter(([, to]) => to === id).map(([from]) => `From ${nodes[from][0]}.`),
+          ...edges.filter(([from]) => from === id).map(([, to]) => `Leads to ${nodes[to][0]}.`),
+        ].join(' ')}
+        aria-pressed="false"
+      >{label}</button>
+    ))}
+  </div>
+  <div class="graph-note">
+    <p aria-live="polite" data-explanation>Select a node to trace its connections.</p>
+    <a data-read-derivation href="#likelihood" hidden>Read the derivation</a>
+  </div>
+</figure>
+
+<script>
+  for (const map of document.querySelectorAll('.loss-map')) {
+    const vertices = [...map.querySelectorAll<HTMLButtonElement>('[data-node]')];
+    const edges = [...map.querySelectorAll<SVGPathElement>('[data-from]')];
+    const explanation = map.querySelector<HTMLElement>('[data-explanation]')!;
+    const derivation = map.querySelector<HTMLAnchorElement>('[data-read-derivation]')!;
+
+    for (const vertex of vertices) {
+      vertex.addEventListener('click', () => {
+        const selected = vertex.getAttribute('aria-pressed') !== 'true' ? vertex.dataset.node : undefined;
+        const adjacent = new Set<string | undefined>([selected]);
+
+        for (const edge of edges) {
+          const { from, to } = edge.dataset;
+          const connected = from === selected || to === selected;
+          if (connected) {
+            adjacent.add(from);
+            adjacent.add(to);
+          }
+          edge.classList.toggle('connected', connected);
+        }
+        map.classList.toggle('has-selection', Boolean(selected));
+        for (const node of vertices) {
+          node.classList.toggle('connected', adjacent.has(node.dataset.node));
+          node.setAttribute('aria-pressed', String(node.dataset.node === selected));
+        }
+        explanation.textContent = selected ? vertex.dataset.note! : 'Select a node to trace its connections.';
+        derivation.hidden = !selected;
+        if (selected) derivation.href = vertex.dataset.derivation!;
+      });
+    }
+  }
+</script>
+
+<style>
+  .loss-map {
+    margin: 24px 0;
+    padding: 14px 0;
+    border-block: 1px solid var(--line);
+  }
+  figcaption { font-weight: 700; }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin: 4px 0 12px;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { display: block; width: 15px; }
+  .step-key { height: 10px; border: 1px solid currentColor; border-radius: 8px; }
+  .bound-key { border-top: 1px dashed currentColor; }
+  .reuse-key { border-top: 2px dotted currentColor; }
+  .network {
+    position: relative;
+    max-width: 540px;
+    margin-inline: auto;
+    height: 608px;
+    isolation: isolate;
+  }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  svg text { font-size: 13px; fill: var(--muted); }
+  .edge { fill: none; stroke: var(--muted); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+  .bound { stroke-dasharray: 5 3; }
+  .reuse { stroke-dasharray: 1 4; stroke-linecap: round; stroke-width: 2; }
+  .vertex {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    transform: translate(-50%, -50%);
+    height: 44px;
+    padding: 2px 4px;
+    border: 1px solid var(--muted);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: clamp(0.78rem, 2.8vw, 1rem);
+    line-height: 1.06;
+    font-weight: 700;
+  }
+  .vertex.step { border-radius: 22px; font-weight: 400; background: var(--highlight); }
+  .vertex:hover, .vertex:focus-visible { border-color: var(--ink); z-index: 1; }
+  .vertex[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+  .has-selection .vertex:not(.connected) { color: var(--muted); border-color: var(--line); }
+  .has-selection .edge:not(.connected) { opacity: 0.35; }
+  .edge.connected { stroke: var(--ink); stroke-width: 2.2; }
+  .graph-note { min-height: 5em; border-top: 1px solid var(--line); padding-top: 8px; font-size: 0.9rem; }
+  .graph-note p { margin: 0 0 3px; }
+</style>

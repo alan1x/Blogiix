@@ -36,12 +36,11 @@ test('text and equations work without JavaScript', async ({ browser, baseURL }) 
 
 test('article stays within 1200 words and uses numbered source links', async ({ page }) => {
   await page.goto('./articles/loss_function_article/');
-  const words = await page.locator('article, .scroll-companion').evaluateAll(elements => {
-    const text = elements.map(element => {
-      const copy = element.cloneNode(true) as HTMLElement;
-      copy.querySelectorAll('.katex, script, style, time, noscript').forEach(node => node.remove());
-      return copy.textContent;
-    }).join(' ');
+  await expect(page.locator('article astro-island[ssr]')).toHaveCount(0);
+  const words = await page.locator('article').evaluate(element => {
+    const copy = element.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll('.katex, script, style, time, noscript').forEach(node => node.remove());
+    const text = copy.textContent;
     return (text.match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu) ?? []).length;
   });
   expect(words).toBeLessThanOrEqual(1200);
