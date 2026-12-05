@@ -1,54 +1,67 @@
 ---
 title: "Loss functions: different problems, the same equation"
-description: "How maximum likelihood becomes cross-entropy, why entropy is its floor and KL divergence its gap, and how the ELBO carries the same idea to models whose likelihood is out of reach."
+description: "Follow a handwritten-digit example from maximum likelihood to squared error, cross-entropy, KL divergence, and the variational autoencoder loss."
 date: 2026-11-17
 draft: false
 references:
-  - title: "MacKay: Information Theory, Inference, and Learning Algorithms"
-    url: "https://www.inference.org.uk/itprnn/book.html"
-  - title: "Kingma & Welling: Auto-Encoding Variational Bayes"
-    url: "https://arxiv.org/abs/1312.6114"
-  - title: "Minka: Divergence measures and message passing (2005)"
-    url: "https://www.microsoft.com/en-us/research/publication/divergence-measures-and-message-passing/"
+  - title: "Goodfellow, Bengio & Courville, Deep Learning, §5.5: Maximum Likelihood Estimation"
+    url: "https://www.deeplearningbook.org/contents/ml.html"
+  - title: "Stanford CS231n, Lecture 13: Generative Models"
+    url: "https://cs231n.stanford.edu/slides/2022/lecture_13_jiajun.pdf#page=68"
+  - title: "Berkeley CS 185/285, Section 5: Forward and Reverse KL"
+    url: "https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/sections/section-5.pdf#page=2"
 ---
 
 import LikelihoodFigure from '../../components/visualizations/LikelihoodFigure';
 import ELBOFigure from '../../components/visualizations/ELBOFigure';
-import EquivalenceFigure from '../../components/visualizations/EquivalenceFigure';
-import ScrollCompanion from '../../components/ScrollCompanion.astro';
 import KLDirectionExplorer from '../../components/visualizations/KLDirectionExplorer';
+import LossConceptMap from '../../components/visualizations/LossConceptMap.astro';
 
-Learning loss functions can feel like learning a list: likelihood for fitting probabilities, cross-entropy for classification, KL for comparing distributions, the ELBO for variational autoencoders. I find them easier to understand when I stop treating them as separate formulas. Why do so many contain the same logarithm? Why does maximizing one seem to mean minimizing another?
+When we study machine learning, losses arrive one at a time. We use mean squared error for regression, cross-entropy for classification, and the ELBO for variational autoencoders. Along the way, entropy and KL divergence show up, sometimes in the same equation as cross-entropy. We learn each formula where it appears. Then the same pieces start to recur. A logarithm makes a product easier to work with. A minus sign turns a maximum into a minimum. A term drops out because it never changes. How many different problems have we actually been solving?
 
-We can start with one idea: a good probability model should make the observations likely. Following that idea will give us most of the list. The interesting part is seeing where a new name describes the same calculation, and where something actually changes.
+<section id="likelihood">
 
-<section data-reading-section="likelihood">
-
-Suppose we observe independent labels $y_1,\ldots,y_N$ and fit a distribution $q_\theta$. **Maximum likelihood** chooses the parameters that give those observations the largest joint probability:
+Suppose we observe independent labels $y_1,\ldots,y_N$ from handwritten digits. For the moment, leave out the images and ask the model to learn how common each digit is. Each choice of parameters $\theta$ gives a distribution $q_\theta$. If two choices assign different probabilities to the labels we saw, **maximum likelihood** picks the one that makes the whole sample more probable. Independence gives us the product:
 
 $$
 \hat\theta=\arg\max_\theta\prod_{i=1}^N q_\theta(y_i).
 $$
 
-<div data-companion-section="likelihood">
-  <LikelihoodFigure client:idle />
-</div>
+<LikelihoodFigure client:idle />
 
-Products are awkward, so we take logarithms. Since the logarithm is increasing, the best parameters stay the same. A minus sign turns maximization into minimization; dividing by the sample size gives an average:
+Products are awkward to work with. Taking the logarithm turns one into a sum, and any model that scored higher still scores higher. Negating reverses that ranking, so the best score is now the smallest. Dividing by $N$ gives us a loss per example:
 
 $$
+\begin{aligned}
 \hat\theta
-=\arg\max_\theta\sum_i\ln q_\theta(y_i)
-=\arg\min_\theta\left[-\frac1N\sum_i\ln q_\theta(y_i)\right].
+&=\arg\max_\theta\sum_i\ln q_\theta(y_i)\\
+&=\arg\min_\theta\left[-\tfrac1N\sum_i\ln q_\theta(y_i)\right].
+\end{aligned}
 $$
 
-This is **negative log-likelihood**. We changed how we write the problem, not which model we prefer. For a discrete outcome, $-\ln q(y)$ measures surprise: predicting a small probability for something that happens gives a large loss.
+That average **negative log-likelihood** still selects the same parameters. In the figure, the peak becomes a valley at the same point. Adding the images back changes the probabilities to $q_\theta(y_i\mid x_i)$. The training loss still collects one term for each observed target.
+
+<div id="squared-error">
+
+The target could also be a number, such as the width of a digit’s stroke. Say the network predicts a mean $\mu_\theta(x)$ and the measured width $y$ has Gaussian noise with fixed variance $\sigma^2$. In the Gaussian density, the squared error sits in the exponent. The negative log brings it down:
+
+$$
+\begin{aligned}
+q_\theta(y\mid x)&=\frac{\exp\!\left(-\frac{(y-\mu_\theta(x))^2}{2\sigma^2}\right)}{\sqrt{2\pi\sigma^2}},\\
+-\ln q_\theta(y\mid x)&=\frac{(y-\mu_\theta(x))^2}{2\sigma^2}
++\tfrac12\ln(2\pi\sigma^2).
+\end{aligned}
+$$
+
+The constant and positive scale are fixed. Average over the examples and the only part we can improve is the **mean squared error**. The same fitting rule gave us a familiar regression loss once we specified what the network predicts. [[1]](#ref-1)
+
+</div>
 
 </section>
 
-<section data-reading-section="kl-divergence">
+<section id="cross-entropy">
 
-Now count how often each label appears. If $n_y$ observations have label $y$, its frequency is $\hat p(y)=n_y/N$, and
+Now count how often each label appears in the model without images. Each occurrence of digit $y$ contributes the same $-\ln q_\theta(y)$, so we can collect those terms. If it appears $n_y$ times, its observed frequency is $\hat p(y)=n_y/N$:
 
 $$
 -\frac1N\sum_i\ln q_\theta(y_i)
@@ -56,95 +69,107 @@ $$
 =H(\hat p,q_\theta).
 $$
 
-The last expression is **cross-entropy**. No approximation was needed: we just grouped equal terms. Maximum likelihood and minimum empirical cross-entropy are the same optimization. For a classifier, we apply this to $q_\theta(y\mid x)$; each training label contributes its negative log-probability. [[1]](#ref-1)
+That weighted average is **cross-entropy**. With images, a classifier gets a one-hot target $t$ for each example. Only its true digit contributes to $-\sum_c t_c\ln q_\theta(c\mid x)$, so the expression reduces to $-\ln q_\theta(y\mid x)$. Training the softmax classifier with cross-entropy is therefore maximum likelihood for its categorical outputs. [[1]](#ref-1)
 
-But what loss should a good model reach? Suppose an event happens $70\%$ of the time. Predicting $70\%$ is correct, yet its average surprise is not zero. Knowing the right frequency does not tell us which outcome happens next.
+Suppose seven of our ten labels are sevens and three are ones. Predict their observed frequencies $p=(0.7,0.3)$ and the average loss is $-0.7\ln(0.7)-0.3\ln(0.3)\approx0.611$ nats. That score has a name, **entropy**, $H(p)$. It gives us a baseline for scoring any other prediction on the same labels.
 
-Call the true distribution $p$. Its own average surprise is its **entropy**:
+<div id="entropy">
 
-$$
-H(p)=-\sum_y p(y)\ln p(y).
-$$
-
-Cross-entropy $H(p,q)$ measures surprise using our model; entropy $H(p)$ measures what remains when the model matches the truth. Subtract them:
+Assign sevens a $40\%$ probability and their share of the loss rises. Ones now get $60\%$, so their share falls. Does the saving on ones cover the extra cost of sevens? Subtract the baseline label by label.
 
 $$
+\begin{aligned}
 H(p,q)-H(p)
-=\sum_y p(y)\ln\frac{p(y)}{q(y)}
+&=-\sum_y p(y)\ln q(y)+\sum_y p(y)\ln p(y)\\
+&=\sum_y p(y)\ln\frac{p(y)}{q(y)}
 =D_{\mathrm{KL}}(p\Vert q).
+\end{aligned}
 $$
 
-That difference is **KL divergence**. It is never negative and is zero exactly when the distributions match. So the loss separates into uncertainty in the data and error in our probabilities:
+At $40\%$, the sevens add $0.392$ nats per observation and the ones save $0.208$. The net cost is $0.184$. In general, applying $-\ln u\ge1-u$ to $u=q(y)/p(y)$ gives $D_{\mathrm{KL}}(p\Vert q)\ge\sum_{p(y)>0}(p(y)-q(y))\ge0$, with equality only at $q=p$. Assigning zero probability to an observed label gives infinite loss. Since $H(\hat p)$ depends only on the sample, these objectives select the same fit. [[1]](#ref-1)
 
 $$
-\boxed{H(p,q)=H(p)+D_{\mathrm{KL}}(p\Vert q).}
+\begin{aligned}
+\arg\min_\theta D_{\mathrm{KL}}(\hat p\Vert q_\theta)
+&=\arg\min_\theta H(\hat p,q_\theta)\\
+&=\arg\max_\theta\sum_i\ln q_\theta(y_i).
+\end{aligned}
 $$
 
-Watch the prediction in the animation. The entropy stays fixed; cross-entropy and KL move together and reach their minima at the same prediction. Their values differ, but their slopes agree. Subtracting a constant changes neither the gradient nor the best fit. The identity also holds for $\hat p$, connecting it directly to our training loss. [[1]](#ref-1)
+At $70\%$ every change is zero, and the average loss is $0.611$.
 
-<div data-companion-section="kl-divergence">
-  <EquivalenceFigure client:idle />
 </div>
 
 </section>
 
-<section data-reading-section="kl-direction">
+<section id="kl-direction">
 
-Order matters too. Forward KL averages under the target; reverse KL averages under the approximation. Try fitting one Gaussian to two peaks below. Forward KL spreads to cover both. With well-separated peaks, reverse KL can prefer one peak rather than putting probability in the empty space between them. When the model cannot match the target, the direction decides which compromise it prefers. [[3]](#ref-3)
+What if the model cannot match the target? Imagine measuring the slants of handwritten sevens. Left and right tilts form two peaks in the target $p$, but our fit $q$ is a single Gaussian. Swapping the arguments swaps where the penalty is weighted. [[3]](#ref-3)
 
-<div data-companion-section="kl-direction">
-  <KLDirectionExplorer client:idle />
-</div>
+$$
+\begin{aligned}
+D_{\mathrm{KL}}(p\Vert q)&=\mathbb E_p[\ln(p/q)],\\
+D_{\mathrm{KL}}(q\Vert p)&=\mathbb E_q[\ln(q/p)].
+\end{aligned}
+$$
+
+In forward KL, $\ln(p/q)$ grows when $q$ is small at either peak. In reverse KL, $\ln(q/p)$ grows when the Gaussian puts mass between the peaks, where $p$ is small. Increase the separation below to see when covering both peaks gives way to settling over one in the reverse fit.
+
+<KLDirectionExplorer client:idle />
 
 </section>
 
-So far, we could compute the probability of an observation. What if that calculation is the difficult part?
+<div id="latent-likelihood">
 
-A latent-variable model explains an observation $x$ through a hidden variable $z$. It specifies a prior $p(z)$ and a decoder $p_\theta(x\mid z)$. Here we switch notation: $p_\theta$ is now our model. To evaluate its likelihood, we must add up all possible hidden explanations:
-
-$$
-p_\theta(x)=\int p_\theta(x,z)\,dz.
-$$
-
-That integral can be too difficult to compute. We still want maximum likelihood, but cannot directly evaluate it. Introduce an easy-to-sample distribution $q_\phi(z\mid x)$ to approximate which hidden values explain $x$. Assuming the required support, we can write
+Now hide the slant measurements and keep the images. A blurry seven $x$ could have come from either tilt. If we want a model that generates these images, we can let it draw an unobserved slant $z$ from a prior $p(z)$, then draw the image from a decoder $p_\theta(x\mid z)$. To score the observed image by likelihood, we have to count every possible slant that could have produced it.
 
 $$
-\ln p_\theta(x)
-=\ln\mathbb E_{q_\phi}\!\left[\frac{p_\theta(x,z)}{q_\phi(z\mid x)}\right]
-\ge\mathbb E_{q_\phi}\!\left[\ln\frac{p_\theta(x,z)}{q_\phi(z\mid x)}\right]
-=\mathcal L.
+p_\theta(x)=\int p_\theta(x\mid z)p(z)\,dz.
 $$
 
-<section data-reading-section="elbo">
-
-The inequality follows from the logarithm's concavity: the log of an average is at least the average log. The right side is the **evidence lower bound**, or **ELBO**, which we can estimate by sampling. We gained something computable, but how far below log-likelihood is it?
-
-Using Bayes' rule inside the expectation gives
+Inferring the slant has the same bottleneck. Bayes’ rule reweights each explanation by how well it produces the image, then divides by that very integral.
 
 $$
-\ln p_\theta(x)
-=\mathcal L+D_{\mathrm{KL}}\bigl(q_\phi(z\mid x)\Vert p_\theta(z\mid x)\bigr).
+p_\theta(z\mid x)=\frac{p_\theta(x\mid z)p(z)}{p_\theta(x)}.
 $$
 
-KL appears again. For fixed $\theta$, maximizing the ELBO is exactly minimizing the difference between our approximate and true posteriors. If they match, the bound is exact. When both $\theta$ and $\phi$ change, however, raising the bound need not raise the exact likelihood at every step. [[2]](#ref-2)
-
-<div data-companion-section="elbo">
-  <ELBOFigure client:idle />
 </div>
 
-Splitting $p_\theta(x,z)=p_\theta(x\mid z)p(z)$ and negating gives the VAE loss:
+<section id="elbo">
+
+When the integral is too hard to evaluate, a **variational autoencoder** learns an encoder $q_\phi(z\mid x)$ to approximate the posterior. If both tilts explain the image, a single Gaussian encoder can face the same compromise as the fit above. Write its reverse KL and substitute Bayes’ rule. The unknown $p_\theta(x)$ is constant across the slants, so its log comes outside the expectation.
 
 $$
--\mathcal L
-=\underbrace{\mathbb E_{q_\phi}[-\ln p_\theta(x\mid z)]}_{\text{reconstruction loss}}
+\begin{aligned}
+D_{\mathrm{KL}}(q_\phi\Vert p_\theta(z\mid x))
+&=\mathbb E_{q_\phi}\!\left[
+ \ln\frac{q_\phi(z\mid x)}{p_\theta(z\mid x)}\right]\\
+&=\ln p_\theta(x)-
+ \underbrace{\mathbb E_{q_\phi}\!\left[
+ \ln\frac{p_\theta(x,z)}{q_\phi(z\mid x)}\right]}_{\mathcal L(\theta,\phi;x)}.
+\end{aligned}
+$$
+
+The expectation $\mathcal L$ only needs samples from the encoder and evaluations of $p_\theta(x,z)$. The nonnegative KL gives $\mathcal L\le\ln p_\theta(x)$, making $\mathcal L$ the **evidence lower bound** (ELBO). At fixed $\theta$, the evidence is constant in $\phi$, so every gain in the bound is an equal decrease in posterior KL. During joint training, both the evidence and the gap can change. [[2]](#ref-2)
+
+<ELBOFigure client:idle />
+
+<div id="vae-loss">
+
+Write the joint as $p_\theta(x\mid z)p(z)$ and negate the bound to get the loss we minimize:
+
+$$
+-\mathrm{ELBO}
+=\underbrace{\mathbb E_{q_\phi}[-\ln p_\theta(x\mid z)]}_{\text{reconstruction}}
 +\underbrace{D_{\mathrm{KL}}(q_\phi(z\mid x)\Vert p(z))}_{\text{prior penalty}}.
 $$
 
-The reconstruction term is negative log-likelihood again. This KL compares the approximation with the prior; the earlier KL compares it with the true posterior and measures the bound's gap. Same formula, different roles. The posterior gap uses reverse KL, linking the earlier one-peak preference to approximations that can miss possible explanations.
+Reconstruction brings back squared error for a fixed-variance Gaussian decoder and binary cross-entropy for a Bernoulli decoder. The KL to the **prior** belongs to the training loss. The KL to the **posterior** measures the gap to log-likelihood. [[2]](#ref-2)
 
-
-What began as a list now has a reason behind each step. Likelihood became cross-entropy by counting observations. Asking how low the loss could go led to entropy and KL. A difficult likelihood led to the ELBO, whose gap brought KL back. Recognizing the same pieces helps us understand both the connections and their limits.
+</div>
 
 </section>
 
-<ScrollCompanion />
+In the graph, follow either familiar loss into reconstruction. The decoder still has to assign probabilities to pixels, even when the route from likelihood to the training objective goes through a bound.
+
+<LossConceptMap />

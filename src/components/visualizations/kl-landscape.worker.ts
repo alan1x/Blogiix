@@ -1,8 +1,11 @@
-// Contour lines and minima for one separation, computed off the main thread so the slider never waits.
+// Solve the current fit immediately and draw contours once the target stops moving.
 import { contours } from 'd3-contour';
-import { landscape, peakSd, solve, type Direction, type Fit } from './kl-direction';
+import { divergence, landscape, peakSd, solve, type Direction, type Fit } from './kl-direction';
 
 export type LandscapeResult = { separation: number; scenes: Record<Direction, { lines: [number, number][][]; minima: Fit[] }> };
+export type FitRequest = { separation: number; start: Fit };
+export type DescentResult = FitRequest & { paths: Record<Direction, { points: Fit[]; fit: Fit; loss: number }> };
+export type WorkerResult = { kind: 'descent'; result: DescentResult } | { kind: 'landscape'; result: LandscapeResult };
 const grid = { cols: 61, rows: 41 };
 
 // Level lines in unit coordinates (0..1 across, 0..1 up). d3-contour closes rings along the grid
@@ -38,7 +41,25 @@ function minima(direction: Direction, d: number) {
   return found;
 }
 
-self.onmessage = ({ data: separation }: MessageEvent<number>) => {
-  const scene = (direction: Direction) => ({ lines: levelLines(direction, separation), minima: minima(direction, separation) });
-  self.postMessage({ separation, scenes: { forward: scene('forward'), reverse: scene('reverse') } } satisfies LandscapeResult);
+let contourTimer: ReturnType<typeof setTimeout> | undefined;
+let lastSeparation: number | undefined;
+
+self.onmessage = ({ data: { separation, start } }: MessageEvent<FitRequest>) => {
+  clearTimeout(contourTimer);
+  const descend = (direction: Direction) => {
+    const path = solve(direction, start, separation);
+    const fit = path.at(-1)!;
+    // The solver can take thousands of steps near a shallow minimum. Cap the displayed path only.
+    const stride = Math.max(1, Math.ceil((path.length - 1) / 80));
+    const points = path.filter((_, i) => i === path.length - 1 || i % stride === 0);
+    return { points, fit, loss: divergence(direction, fit, separation) };
+  };
+  self.postMessage({ kind: 'descent', result: { separation, start, paths: { forward: descend('forward'), reverse: descend('reverse') } } } satisfies WorkerResult);
+
+  if (separation === lastSeparation) return;
+  contourTimer = setTimeout(() => {
+    const scene = (direction: Direction) => ({ lines: levelLines(direction, separation), minima: minima(direction, separation) });
+    lastSeparation = separation;
+    self.postMessage({ kind: 'landscape', result: { separation, scenes: { forward: scene('forward'), reverse: scene('reverse') } } } satisfies WorkerResult);
+  }, 90);
 };
