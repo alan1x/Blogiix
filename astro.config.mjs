@@ -14,7 +14,17 @@ export default defineConfig({
   markdown: {
     processor: unified({
       remarkPlugins: [remarkMath],
-      rehypePlugins: [[rehypeKatex, { strict: 'error', throwOnError: true }]],
+      rehypePlugins: [[rehypeKatex, {
+        strict: error => error === 'htmlExtension' ? 'ignore' : 'error',
+        throwOnError: true,
+        macros: {
+          '\\conceptA': '\\htmlClass{concept-link term-a}{\\colorbox{transparent}{\\(\\displaystyle #1\\)}}',
+          '\\conceptB': '\\htmlClass{concept-link term-b}{\\colorbox{transparent}{\\(\\displaystyle #1\\)}}',
+          '\\conceptC': '\\htmlClass{concept-link term-c}{\\colorbox{transparent}{\\(\\displaystyle #1\\)}}',
+        },
+        trust: context => context.command === '\\htmlClass'
+          && /^concept-link term-[abc]$/.test(context.class),
+      }]],
     }),
   },
 });

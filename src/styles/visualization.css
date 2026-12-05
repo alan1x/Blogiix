@@ -7,9 +7,13 @@
 .explorer-control label { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
 .explorer-control output { font-variant-numeric: tabular-nums; }
 .explorer-control input { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--ink); cursor: pointer; }
-.explorer button { min-height: 44px; padding: 4px 8px; border: 1px solid var(--muted); border-radius: 0; background: var(--paper); color: var(--ink); font-size: 14px; }
-.explorer button:hover:not(:disabled) { border-color: var(--ink); }
-.explorer button:disabled { opacity: 0.65; }
+.explorer button { min-height: 32px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--ink); font-size: 14px; line-height: 1.25; }
+.explorer button:hover:not(:disabled) { border-color: var(--muted); background: var(--highlight); }
+.explorer button:disabled { opacity: 0.45; }
+.explorer button.elbo-reset { border-color: transparent; color: var(--muted); }
+@media (any-pointer: coarse) {
+  .explorer button { min-height: 44px; }
+}
 .explorer figcaption { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.35; }
 .explorer noscript { display: block; margin-top: 8px; color: var(--muted); font-size: 14px; }
 .plot-axis { stroke: var(--muted); stroke-width: 1; }
@@ -45,6 +49,7 @@
 .kl-tick { fill: var(--muted); font-size: 12px; }
 .kl-target { fill: var(--highlight); stroke: var(--muted); }
 .kl-fit { fill: none; stroke: var(--ink); stroke-width: 2.25; }
+.kl-initial { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; pointer-events: none; }
 .kl-frame { fill: var(--paper); stroke: var(--muted); stroke-width: 0.75; cursor: crosshair; }
 .kl-contour, .kl-path { fill: none; pointer-events: none; }
 .kl-contour { stroke: var(--muted); stroke-width: 0.7; opacity: 0.8; }

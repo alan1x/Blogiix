@@ -10,6 +10,8 @@ references:
     url: "https://cs231n.stanford.edu/slides/2022/lecture_13_jiajun.pdf#page=68"
   - title: "Berkeley CS 185/285, Section 5: Forward and Reverse KL"
     url: "https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/sections/section-5.pdf#page=2"
+  - title: "Goodfellow, Bengio & Courville, Deep Learning, §6.2.2.3: Softmax Units"
+    url: "https://www.deeplearningbook.org/contents/mlp.html"
 ---
 
 import LikelihoodFigure from '../../components/visualizations/LikelihoodFigure';
@@ -21,29 +23,37 @@ When we study machine learning, losses arrive one at a time. We use mean squared
 
 <section id="likelihood">
 
-Suppose we observe independent labels $y_1,\ldots,y_N$ from handwritten digits. For the moment, leave out the images and ask the model to learn how common each digit is. Each choice of parameters $\theta$ gives a distribution $q_\theta$. If two choices assign different probabilities to the labels we saw, **maximum likelihood** picks the one that makes the whole sample more probable. Independence gives us the product:
+<div class="concept-pair">
+
+Suppose we observe independent labels $y_1,\ldots,y_N$ from handwritten digits. For the moment, leave out the images and ask the model to learn how common each digit is. Each choice of parameters $\theta$ gives a distribution $q_\theta$. If two choices assign different probabilities to the labels we saw, <span class="concept-link term-a">maximum likelihood</span> picks the one that makes the whole sample more probable. Independence gives us the product:
 
 $$
-\hat\theta=\arg\max_\theta\prod_{i=1}^N q_\theta(y_i).
+\hat\theta=\conceptA{\arg\max_\theta\prod_{i=1}^N q_\theta(y_i)}.
 $$
 
-<LikelihoodFigure client:idle />
+</div>
 
-Products are awkward to work with. Taking the logarithm turns one into a sum, and any model that scored higher still scores higher. Negating reverses that ranking, so the best score is now the smallest. Dividing by $N$ gives us a loss per example:
+<div class="concept-pair">
+
+Products are awkward to work with. Taking the logarithm turns one into <span class="concept-link term-a">a sum of log-probabilities</span>, and any model that scored higher still scores higher. Negating reverses that ranking, so the best score is now the smallest. Dividing by $N$ gives us a loss per example:
 
 $$
 \begin{aligned}
 \hat\theta
-&=\arg\max_\theta\sum_i\ln q_\theta(y_i)\\
-&=\arg\min_\theta\left[-\tfrac1N\sum_i\ln q_\theta(y_i)\right].
+&=\arg\max_\theta\conceptA{\sum_i\ln q_\theta(y_i)}\\
+&=\arg\min_\theta\conceptB{\left[-\tfrac1N\sum_i\ln q_\theta(y_i)\right]}.
 \end{aligned}
 $$
 
-That average **negative log-likelihood** still selects the same parameters. In the figure, the peak becomes a valley at the same point. Adding the images back changes the probabilities to $q_\theta(y_i\mid x_i)$. The training loss still collects one term for each observed target.
+We have our first connection. Minimizing average <span class="concept-link term-b">negative log-likelihood</span> selects the parameters that maximized likelihood. The figure follows that same optimum from peak to valley. With images, we use $q_\theta(y_i\mid x_i)$ and still collect one cost per target.
+
+</div>
+
+<LikelihoodFigure client:idle />
 
 <div id="squared-error">
 
-The target could also be a number, such as the width of a digit’s stroke. Say the network predicts a mean $\mu_\theta(x)$ and the measured width $y$ has Gaussian noise with fixed variance $\sigma^2$. In the Gaussian density, the squared error sits in the exponent. The negative log brings it down:
+Could that fitting rule explain the regression loss too? Let the target $y$ be stroke width. The network predicts $\mu_\theta(x)$, with Gaussian noise of fixed variance $\sigma^2$. Taking the negative log brings the squared error down from the exponent.
 
 $$
 \begin{aligned}
@@ -53,7 +63,20 @@ q_\theta(y\mid x)&=\frac{\exp\!\left(-\frac{(y-\mu_\theta(x))^2}{2\sigma^2}\righ
 \end{aligned}
 $$
 
-The constant and positive scale are fixed. Average over the examples and the only part we can improve is the **mean squared error**. The same fitting rule gave us a familiar regression loss once we specified what the network predicts. [[1]](#ref-1)
+Average this over the examples and the regression objective appears.
+
+<div class="concept-pair">
+
+$$
+\frac1N\sum_i[-\ln q_\theta(y_i\mid x_i)]
+=\conceptB{\frac1{2\sigma^2}}
+\underbrace{\conceptA{\frac1N\sum_i(y_i-\mu_\theta(x_i))^2}}_{\mathrm{MSE}}
++\conceptC{\tfrac12\ln(2\pi\sigma^2)}.
+$$
+
+The <span class="concept-link term-b">positive scale</span> and <span class="concept-link term-c">constant</span> stay fixed. Improving the <span class="concept-link term-a">mean squared error</span> therefore improves likelihood. A familiar training rule has emerged from our choice of probability model. [[1]](#ref-1)
+
+</div>
 
 </div>
 
@@ -61,32 +84,71 @@ The constant and positive scale are fixed. Average over the examples and the onl
 
 <section id="cross-entropy">
 
-Now count how often each label appears in the model without images. Each occurrence of digit $y$ contributes the same $-\ln q_\theta(y)$, so we can collect those terms. If it appears $n_y$ times, its observed frequency is $\hat p(y)=n_y/N$:
+<div class="concept-pair">
+
+Return to the digit labels. Can we recognize their loss just as we recognized squared error? A label $y$ seen $n_y$ times contributes $n_y$ identical terms. Collect them and write their frequency as $\hat p(y)=n_y/N$.
 
 $$
+\begin{aligned}
 -\frac1N\sum_i\ln q_\theta(y_i)
-=-\sum_y\hat p(y)\ln q_\theta(y)
+&=-\frac1N\sum_y\conceptB{n_y}\ln q_\theta(y)\\
+&=-\sum_y\conceptB{\frac{n_y}{N}}\ln q_\theta(y)\\
+&=\conceptA{-\sum_y\hat p(y)\ln q_\theta(y)}
 =H(\hat p,q_\theta).
+\end{aligned}
 $$
 
-That weighted average is **cross-entropy**. With images, a classifier gets a one-hot target $t$ for each example. Only its true digit contributes to $-\sum_c t_c\ln q_\theta(c\mid x)$, so the expression reduces to $-\ln q_\theta(y\mid x)$. Training the softmax classifier with cross-entropy is therefore maximum likelihood for its categorical outputs. [[1]](#ref-1)
+The <span class="concept-link term-b">counts divided by $N$</span> weight the log-probabilities. This is <span class="concept-link term-a">cross-entropy</span>, reached by regrouping the same observations. We already know which parameters minimize it. [[1]](#ref-1)
 
-Suppose seven of our ten labels are sevens and three are ones. Predict their observed frequencies $p=(0.7,0.3)$ and the average loss is $-0.7\ln(0.7)-0.3\ln(0.3)\approx0.611$ nats. That score has a name, **entropy**, $H(p)$. It gives us a baseline for scoring any other prediction on the same labels.
+</div>
 
-<div id="entropy">
+<div class="concept-pair">
 
-Assign sevens a $40\%$ probability and their share of the loss rises. Ones now get $60\%$, so their share falls. Does the saving on ones cover the extra cost of sevens? Subtract the baseline label by label.
+To see how this reaches an image classifier, let the network output scores $a_c(x)$, called logits. <span class="concept-link term-a">Softmax</span> turns these real-valued scores into probabilities. A <span class="concept-link term-b">one-hot target</span> records the observed class $y$.
+
+$$
+\begin{aligned}
+q_\theta(c\mid x)&=\conceptA{\frac{e^{a_c(x)}}{\sum_k e^{a_k(x)}}},
+&\sum_c q_\theta(c\mid x)&=1,\\
+t_c&=\conceptB{\mathbf1\{c=y\}}.
+\end{aligned}
+$$
+
+Since only $t_y=1$, cross-entropy selects the true class’s log-probability. Substitute softmax and watch what remains.
+
+$$
+\begin{aligned}
+-\sum_c t_c\ln q_\theta(c\mid x)
+&=\conceptC{-\ln q_\theta(y\mid x)}\\
+&=-\ln\frac{e^{a_y(x)}}{\sum_k e^{a_k(x)}}\\
+&=-a_y(x)+\ln\sum_k e^{a_k(x)}.
+\end{aligned}
+$$
+
+There is <span class="concept-link term-c">negative log-likelihood</span> again. Averaging it brings the classifier back to maximum likelihood, just as the Gaussian brought us to squared error. Regression and classification now share a starting point. But how low should that classification loss go? [[4]](#ref-4)
+
+</div>
+
+<div class="concept-pair">
+
+Take our label-only model with seven sevens and three ones. Even predicting their frequencies $p=(0.7,0.3)$ costs $-0.7\ln(0.7)-0.3\ln(0.3)\approx0.611$ nats. This remaining cost is <span class="concept-link term-a">entropy</span>, $\conceptA{H(p)}$. Correct frequencies still leave uncertainty about the next label.
+
+</div>
+
+<div id="entropy" class="concept-pair">
+
+Now predict sevens at $40\%$. Their cost rises while the cost of ones falls. To see whether we gained anything overall, subtract the calibrated loss label by label.
 
 $$
 \begin{aligned}
 H(p,q)-H(p)
 &=-\sum_y p(y)\ln q(y)+\sum_y p(y)\ln p(y)\\
 &=\sum_y p(y)\ln\frac{p(y)}{q(y)}
-=D_{\mathrm{KL}}(p\Vert q).
+=\conceptA{D_{\mathrm{KL}}(p\Vert q)}.
 \end{aligned}
 $$
 
-At $40\%$, the sevens add $0.392$ nats per observation and the ones save $0.208$. The net cost is $0.184$. In general, applying $-\ln u\ge1-u$ to $u=q(y)/p(y)$ gives $D_{\mathrm{KL}}(p\Vert q)\ge\sum_{p(y)>0}(p(y)-q(y))\ge0$, with equality only at $q=p$. Assigning zero probability to an observed label gives infinite loss. Since $H(\hat p)$ depends only on the sample, these objectives select the same fit. [[1]](#ref-1)
+At $40\%$, the sevens add $0.392$ nats per observation and the ones save $0.208$. The <span class="concept-link term-a">net cost, KL divergence,</span> is $0.184$. In general, applying $-\ln u\ge1-u$ to $u=q(y)/p(y)$ gives $D_{\mathrm{KL}}(p\Vert q)\ge\sum_{p(y)>0}(p(y)-q(y))\ge0$, with equality only at $q=p$. Assigning zero probability to an observed label gives infinite loss. We can now recognize another connection. Subtracting the sample’s fixed $H(\hat p)$ leaves the same optimizer. [[1]](#ref-1)
 
 $$
 \begin{aligned}
@@ -96,7 +158,7 @@ $$
 \end{aligned}
 $$
 
-At $70\%$ every change is zero, and the average loss is $0.611$.
+Likelihood, cross-entropy, and forward KL now lead to the same fit. Can we also reverse the KL without changing that answer?
 
 </div>
 
@@ -104,72 +166,90 @@ At $70\%$ every change is zero, and the average loss is $0.611$.
 
 <section id="kl-direction">
 
-What if the model cannot match the target? Imagine measuring the slants of handwritten sevens. Left and right tilts form two peaks in the target $p$, but our fit $q$ is a single Gaussian. Swapping the arguments swaps where the penalty is weighted. [[3]](#ref-3)
+Look at where the averaging happens when the arguments change.
+
+<div class="concept-pair">
 
 $$
 \begin{aligned}
-D_{\mathrm{KL}}(p\Vert q)&=\mathbb E_p[\ln(p/q)],\\
-D_{\mathrm{KL}}(q\Vert p)&=\mathbb E_q[\ln(q/p)].
+D_{\mathrm{KL}}(p\Vert q)&=\conceptA{\mathbb E_p[\ln(p/q)]},\\
+D_{\mathrm{KL}}(q\Vert p)&=\conceptB{\mathbb E_q[\ln(q/p)]}.
 \end{aligned}
 $$
 
-In forward KL, $\ln(p/q)$ grows when $q$ is small at either peak. In reverse KL, $\ln(q/p)$ grows when the Gaussian puts mass between the peaks, where $p$ is small. Increase the separation below to see when covering both peaks gives way to settling over one in the reverse fit.
+Fit one Gaussian to sevens with left and right slants. <span class="concept-link term-a">Forward KL</span> penalizes missing either target peak. <span class="concept-link term-b">Reverse KL</span> penalizes Gaussian mass between them, so it can favor one peak. Separate the peaks below to compare. [[3]](#ref-3)
+
+</div>
 
 <KLDirectionExplorer client:idle />
 
 </section>
 
-<div id="latent-likelihood">
+<div id="latent-likelihood" class="concept-pair">
 
-Now hide the slant measurements and keep the images. A blurry seven $x$ could have come from either tilt. If we want a model that generates these images, we can let it draw an unobserved slant $z$ from a prior $p(z)$, then draw the image from a decoder $p_\theta(x\mid z)$. To score the observed image by likelihood, we have to count every possible slant that could have produced it.
-
-$$
-p_\theta(x)=\int p_\theta(x\mid z)p(z)\,dz.
-$$
-
-Inferring the slant has the same bottleneck. Bayes’ rule reweights each explanation by how well it produces the image, then divides by that very integral.
+That compromise returns if we hide the slants and keep only the images. A blurry seven $x$ could have come from either tilt. A generative model draws a hidden slant $z$ from a <span class="concept-link term-b">prior</span> $p(z)$, then an image from a <span class="concept-link term-a">decoder</span> $p_\theta(x\mid z)$. Its joint density is $p_\theta(x,z)=p_\theta(x\mid z)p(z)$. Scoring the image requires averaging over every slant.
 
 $$
-p_\theta(z\mid x)=\frac{p_\theta(x\mid z)p(z)}{p_\theta(x)}.
+p_\theta(x)=\int \conceptA{p_\theta(x\mid z)}\conceptB{p(z)}\,dz.
+$$
+
+We would also like to infer the slant from an image. Bayes’ rule gets us there, but its denominator is that <span class="concept-link term-c">very integral</span>.
+
+$$
+p_\theta(z\mid x)=\frac{p_\theta(x\mid z)p(z)}{\conceptC{p_\theta(x)}}.
 $$
 
 </div>
 
 <section id="elbo">
 
-When the integral is too hard to evaluate, a **variational autoencoder** learns an encoder $q_\phi(z\mid x)$ to approximate the posterior. If both tilts explain the image, a single Gaussian encoder can face the same compromise as the fit above. Write its reverse KL and substitute Bayes’ rule. The unknown $p_\theta(x)$ is constant across the slants, so its log comes outside the expectation.
+<div class="concept-pair">
+
+If that integral is intractable, both fitting and inference become difficult. A **variational autoencoder** learns an encoder $q_\phi(z\mid x)$, with parameters $\phi$, to approximate the posterior. A Gaussian encoder may face the two-peak compromise we just explored. Write its reverse KL, using $\mathbb E_{q_\phi}$ for averaging over encoder samples, and substitute Bayes’ rule. The unknown $p_\theta(x)$ is constant across the slants, so its log comes outside the expectation.
 
 $$
 \begin{aligned}
-D_{\mathrm{KL}}(q_\phi\Vert p_\theta(z\mid x))
+\conceptC{D_{\mathrm{KL}}(q_\phi\Vert p_\theta(z\mid x))}
 &=\mathbb E_{q_\phi}\!\left[
  \ln\frac{q_\phi(z\mid x)}{p_\theta(z\mid x)}\right]\\
-&=\ln p_\theta(x)-
- \underbrace{\mathbb E_{q_\phi}\!\left[
- \ln\frac{p_\theta(x,z)}{q_\phi(z\mid x)}\right]}_{\mathcal L(\theta,\phi;x)}.
+&=\conceptB{\ln p_\theta(x)}-
+ \underbrace{\conceptA{\mathbb E_{q_\phi}\!\left[
+ \ln\frac{p_\theta(x,z)}{q_\phi(z\mid x)}\right]}}_{\mathcal L(\theta,\phi;x)}.
 \end{aligned}
 $$
 
-The expectation $\mathcal L$ only needs samples from the encoder and evaluations of $p_\theta(x,z)$. The nonnegative KL gives $\mathcal L\le\ln p_\theta(x)$, making $\mathcal L$ the **evidence lower bound** (ELBO). At fixed $\theta$, the evidence is constant in $\phi$, so every gain in the bound is an equal decrease in posterior KL. During joint training, both the evidence and the gap can change. [[2]](#ref-2)
+The rearrangement exposes a quantity we can evaluate. The expectation $\mathcal L$ needs encoder samples and joint densities $p_\theta(x,z)$. The nonnegative KL gives $\mathcal L\le\ln p_\theta(x)$, making $\mathcal L$ the <span class="concept-link term-a">evidence lower bound (ELBO)</span>. At fixed $\theta$, the <span class="concept-link term-b">log evidence</span> is constant in $\phi$, so every gain in the bound is an equal decrease in <span class="concept-link term-c">posterior KL</span>. During joint training, both the evidence and the gap can change. [[2]](#ref-2)
+
+</div>
 
 <ELBOFigure client:idle />
 
-<div id="vae-loss">
+<div id="vae-loss" class="concept-pair">
 
-Write the joint as $p_\theta(x\mid z)p(z)$ and negate the bound to get the loss we minimize:
+We have a computable bound. What loss does training on it produce? Substitute the joint and split the logarithm.
 
 $$
--\mathrm{ELBO}
-=\underbrace{\mathbb E_{q_\phi}[-\ln p_\theta(x\mid z)]}_{\text{reconstruction}}
-+\underbrace{D_{\mathrm{KL}}(q_\phi(z\mid x)\Vert p(z))}_{\text{prior penalty}}.
+\begin{aligned}
+-\mathcal L
+&=-\mathbb E_{q_\phi}\!\left[\ln\frac{p_\theta(x\mid z)p(z)}{q_\phi(z\mid x)}\right]\\
+&=\underbrace{\conceptA{\mathbb E_{q_\phi}[-\ln p_\theta(x\mid z)]}}_{\text{reconstruction}}
++\underbrace{\conceptB{\mathbb E_{q_\phi}\!\left[\ln\frac{q_\phi(z\mid x)}{p(z)}\right]}}_{\text{KL to the prior}}.
+\end{aligned}
 $$
 
-Reconstruction brings back squared error for a fixed-variance Gaussian decoder and binary cross-entropy for a Bernoulli decoder. The KL to the **prior** belongs to the training loss. The KL to the **posterior** measures the gap to log-likelihood. [[2]](#ref-2)
+The <span class="concept-link term-a">reconstruction</span> term brings us back to negative log-likelihood. A Gaussian decoder therefore returns to the squared error we derived earlier. For a binary pixel $x_j$, a Bernoulli decoder predicts $r_j(z)=P(x_j=1\mid z)$, giving
+
+$$
+-\ln\!\left[r_j(z)^{x_j}(1-r_j(z))^{1-x_j}\right]
+=-x_j\ln r_j(z)-(1-x_j)\ln(1-r_j(z)).
+$$
+
+That is binary cross-entropy. Sum it over conditionally independent pixels and average over the encoder. The added <span class="concept-link term-b">KL to the prior</span> belongs to this training loss. The posterior KL measures its gap to log-likelihood. [[2]](#ref-2)
 
 </div>
 
 </section>
 
-In the graph, follow either familiar loss into reconstruction. The decoder still has to assign probabilities to pixels, even when the route from likelihood to the training objective goes through a bound.
+The VAE has brought the supervised losses back inside a generative model. Follow those returning paths in the graph. Each time we specified a probability model or changed what was computable, another familiar objective appeared.
 
 <LossConceptMap />

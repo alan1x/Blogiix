@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useSvgDrag, useHydrated } from './figure';
-import { logSdRange, logTarget, meanRange, type Direction, type Fit } from './kl-direction';
-import type { DescentResult, FitRequest, LandscapeResult, WorkerResult } from './kl-landscape.worker';
+import { divergence, logSdRange, logTarget, meanRange, type Direction, type Fit } from './kl-direction';
+import type { FitRequest, WorkerResult } from './kl-landscape.worker';
 
 // One SVG, scaled by its viewBox: no JavaScript work while the page scrolls.
 const rows: { direction: Direction; label: string; top: number }[] = [
@@ -12,6 +12,7 @@ const panelHeight = 120;
 const density = { left: 4, right: 232, view: 5, max: 0.85 };
 const land = { left: 252, right: 476 };
 const separationRange = [0.5, 3] as const;
+const startingMeanRange = [-3.5, 3.5] as const;
 
 const densityX = (x: number) => density.left + (x + density.view) / (2 * density.view) * (density.right - density.left);
 const densityY = (y: number, top: number) => top + panelHeight - Math.min(y, density.max) / density.max * panelHeight;
@@ -28,15 +29,13 @@ const clamp = (value: number, [low, high]: readonly [number, number]) => Math.mi
 
 // Drop intermediate positions when the pointer moves faster than the solver.
 function useFits(separation: number, start: Fit) {
-  const [descent, setDescent] = useState<DescentResult | null>(null);
-  const [landscape, setLandscape] = useState<LandscapeResult | null>(null);
+  const [result, setResult] = useState<WorkerResult | null>(null);
   const worker = useRef<Worker>(null);
   const queue = useRef({ busy: false, next: null as FitRequest | null });
   useEffect(() => {
     const instance = new Worker(new URL('./kl-landscape.worker.ts', import.meta.url), { type: 'module' });
     instance.onmessage = ({ data }: MessageEvent<WorkerResult>) => {
-      if (data.kind === 'landscape') { setLandscape(data.result); return; }
-      setDescent(data.result);
+      setResult(data);
       const { next } = queue.current;
       queue.current = { busy: next !== null, next: null };
       if (next) instance.postMessage(next);
@@ -53,16 +52,19 @@ function useFits(separation: number, start: Fit) {
     if (queue.current.busy) queue.current.next = request;
     else { queue.current.busy = true; worker.current?.postMessage(request); }
   }, [separation, start]);
-  return { descent, landscape: landscape?.separation === separation ? landscape : null };
+  // Replace the fit and its contours together, keeping the previous frame visible while calculating.
+  return { descent: result?.descent, landscape: result?.landscape };
 }
 
 function Explorer() {
   const id = useId();
   const [separation, setSeparation] = useState(2.5);
   const [start, setStart] = useState<Fit>({ mean: 1, logSd: 0 });
+  const [optimized, setOptimized] = useState<FitRequest | null>(null);
   const gesture = useRef<number | 'peak'>('peak');
   const { descent, landscape } = useFits(separation, start);
-  const pending = !descent || descent.separation !== separation || descent.start.mean !== start.mean || descent.start.logSd !== start.logSd;
+  const fitted = optimized?.separation === separation && optimized.start === start;
+  const ready = descent?.separation === separation && descent.start.mean === start.mean && descent.start.logSd === start.logSd;
   const paths = useMemo(() => descent && Object.fromEntries(rows.map(({ direction, top }) => {
     const { fit, points, loss } = descent.paths[direction];
     return [direction, {
@@ -73,6 +75,8 @@ function Explorer() {
   })), [descent]);
   const contours = useMemo(() => landscape && Object.fromEntries(rows.map(({ direction, top }) => [direction, linesPath(landscape.scenes[direction].lines, top)])), [landscape]);
   const targets = useMemo(() => Object.fromEntries(rows.map(({ direction, top }) => [direction, curve(x => Math.exp(logTarget(x, separation)), top)])), [separation]);
+
+  const initialCurves = useMemo(() => Object.fromEntries(rows.map(({ direction, top }) => [direction, curve(gaussian(start), top)])), [start]);
 
   const peakX = densityX(separation);
   const peakY = densityY(Math.exp(logTarget(separation, separation)), rows[0].top);
@@ -89,7 +93,7 @@ function Explorer() {
       return;
     }
     setStart({
-      mean: Math.round(clamp(meanRange[0] + (point.x - land.left) / (land.right - land.left) * (meanRange[1] - meanRange[0]), [-3.5, 3.5]) * 10) / 10,
+      mean: Math.round(clamp(meanRange[0] + (point.x - land.left) / (land.right - land.left) * (meanRange[1] - meanRange[0]), startingMeanRange) * 10) / 10,
       logSd: clamp(logSdRange[0] + (gesture.current + panelHeight - point.y) / panelHeight * (logSdRange[1] - logSdRange[0]), logSdRange),
     });
   }, point => onPeak(point) || (point.x >= land.left && rowAt(point.y) !== undefined));
@@ -97,25 +101,28 @@ function Explorer() {
   return <>
     <div className="explorer-plot">
       <svg viewBox="0 0 480 320" role="group" aria-labelledby={`${id}-desc`} {...drag}>
-        <desc id={`${id}-desc`}>Gaussian fits to peaks at ±{separation}. The upper plot minimizes forward KL and the lower plot minimizes reverse KL.</desc>
+        <desc id={`${id}-desc`}>The solid Gaussian shows {fitted ? 'the fitted result' : 'the selected mean ' + start.mean.toFixed(1)}. Run gradient descent to compare forward and reverse KL for peaks at ±{separation}.</desc>
         {rows.map(({ direction, label, top }) => {
           const result = paths?.[direction];
+          const displayedFit = fitted && result ? result.fit : start;
+          const displayedLoss = fitted && result ? result.loss : divergence(direction, start, separation);
           const bottom = top + panelHeight;
           return (
             <g key={direction}>
               <text className="kl-label" x={density.left} y={top - 8}>{label}</text>
-              {result && <text className="kl-value" x={land.right} y={top - 8} textAnchor="end" opacity={pending ? 0.65 : 1}>
-                μ <tspan data-testid={`${direction}-mean`}>{show(result.fit.mean)}</tspan>  σ <tspan data-testid={`${direction}-sd`}>{show(Math.exp(result.fit.logSd))}</tspan>  KL <tspan data-testid={`${direction}-kl`}>{show(result.loss)}</tspan>
-              </text>}
+              <text className="kl-value" x={land.right} y={top - 8} textAnchor="end">
+                μ <tspan data-testid={`${direction}-mean`}>{show(displayedFit.mean)}</tspan>  σ <tspan data-testid={`${direction}-sd`}>{show(Math.exp(displayedFit.logSd))}</tspan>  KL <tspan data-testid={`${direction}-kl`}>{show(displayedLoss)}</tspan>
+              </text>
               <line className="plot-axis" x1={density.left} x2={density.right} y1={bottom} y2={bottom} />
               <rect className="kl-frame" x={land.left} y={top} width={land.right - land.left} height={panelHeight} />
               <path className="kl-target" d={`${targets[direction]}L${density.right} ${bottom}L${density.left} ${bottom}Z`} />
-              {result && <path className="kl-fit" d={result.curve} opacity={pending ? 0.5 : 1} />}
+              {fitted && <path className="kl-initial" d={initialCurves[direction]} />}
+              <path className="kl-fit" d={fitted && result ? result.curve : initialCurves[direction]} />
               {contours && <path className="kl-contour" d={contours[direction]} />}
               {landscape?.scenes[direction].minima.map((minimum, i) => (
                 <path key={i} className="kl-minimum" d={`M${landX(minimum.mean) - 4} ${landY(minimum.logSd, top) - 4}l8 8m0 -8l-8 8`} />
               ))}
-              {result && <g opacity={pending ? 0.5 : 1}>
+              {fitted && result && <g>
                 <polyline className="kl-path" points={result.trace} />
                 <circle className="kl-dot" cx={landX(result.fit.mean)} cy={landY(result.fit.logSd, top)} r="3.5" />
               </g>}
@@ -124,7 +131,7 @@ function Explorer() {
                   if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
                   event.preventDefault();
                   setStart({
-                    mean: clamp(start.mean + (event.key === 'ArrowRight' ? 0.1 : event.key === 'ArrowLeft' ? -0.1 : 0), [-3.5, 3.5]),
+                    mean: clamp(start.mean + (event.key === 'ArrowRight' ? 0.1 : event.key === 'ArrowLeft' ? -0.1 : 0), startingMeanRange),
                     logSd: clamp(start.logSd + (event.key === 'ArrowUp' ? 0.05 : event.key === 'ArrowDown' ? -0.05 : 0), logSdRange),
                   });
                 }}>
@@ -151,8 +158,9 @@ function Explorer() {
       </div>
       <div className="explorer-control">
         <label htmlFor={`${id}-start`}>Starting mean <output aria-hidden="true">{start.mean.toFixed(1)}</output></label>
-        <input id={`${id}-start`} type="range" min="-3.5" max="3.5" step="0.1" value={Number(start.mean.toFixed(1))} onChange={event => setStart({ ...start, mean: event.currentTarget.valueAsNumber })} />
+        <input id={`${id}-start`} type="range" min={startingMeanRange[0]} max={startingMeanRange[1]} step="0.1" value={Number(start.mean.toFixed(1))} onChange={event => setStart({ ...start, mean: event.currentTarget.valueAsNumber })} />
       </div>
+      <button type="button" disabled={!ready} onClick={() => setOptimized({ separation, start })}>Run gradient descent</button>
     </div>
   </>;
 }
@@ -164,7 +172,7 @@ export default function KLDirectionExplorer() {
     <figure className="explorer kl-explorer" aria-labelledby={`${id}-caption`}>
       <div className="explorer-header"><span className="explorer-equation">Forward and reverse KL</span></div>
       {hydrated ? <Explorer /> : <div className="explorer-plot kl-placeholder" />}
-      <figcaption id={`${id}-caption`}>Separate the peaks to compare the fits. Drag a contour ring to change the starting mean and spread.</figcaption>
+      <figcaption id={`${id}-caption`}>Move the slider to place the black Gaussian. Run descent to see where each objective takes it. The dashed curve then preserves the starting distribution.</figcaption>
     </figure>
   );
 }

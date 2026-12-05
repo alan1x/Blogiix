@@ -15,6 +15,44 @@
 .prose .katex-display { overflow-x: auto; overflow-y: hidden; padding-block: 4px; margin-block: 12px; }
 .article-end { margin-top: 8px; }
 
+.prose {
+  --concept-sage: #648973;
+  --concept-blue: #6c83aa;
+  --concept-ochre: #ad874b;
+  --concept-tint: 14%;
+  --concept-active: 25%;
+}
+:root[data-theme="dark"] .prose {
+  --concept-sage: #8eb99e;
+  --concept-blue: #9aafda;
+  --concept-ochre: #d1b17b;
+  --concept-tint: 22%;
+  --concept-active: 34%;
+}
+.concept-link {
+  --concept-background: color-mix(in srgb, var(--concept-color) var(--concept-tint), var(--paper));
+  --concept-edge: color-mix(in srgb, var(--concept-color) 48%, var(--paper));
+  background: var(--concept-background);
+  box-shadow: inset 0 -1px var(--concept-edge);
+  border-radius: 2px;
+}
+.katex .enclosing.concept-link { background: none; box-shadow: none; }
+.katex .concept-link .colorbox {
+  background-color: var(--concept-background) !important;
+  box-shadow: inset 0 -1px var(--concept-edge);
+  border-radius: 2px;
+}
+.term-a { --concept-color: var(--concept-sage); }
+.term-b { --concept-color: var(--concept-blue); }
+.term-c { --concept-color: var(--concept-ochre); }
+span.concept-link:not(.enclosing) { padding-inline: 0.12em; box-decoration-break: clone; }
+.concept-pair:has(.term-a:hover) .term-a,
+.concept-pair:has(.term-b:hover) .term-b,
+.concept-pair:has(.term-c:hover) .term-c {
+  --concept-background: color-mix(in srgb, var(--concept-color) var(--concept-active), var(--paper));
+  --concept-edge: var(--concept-color);
+}
+
 html { scroll-behavior: smooth; }
 .shell.with-sidebar { width: min(100% - 248px, 76ch); margin-left: 224px; }
 .article-navigation { position: fixed; left: 16px; top: 4px; width: 180px; max-height: calc(100dvh - 24px); overflow-y: auto; padding: 4px; font-size: 14px; line-height: 1.4; }

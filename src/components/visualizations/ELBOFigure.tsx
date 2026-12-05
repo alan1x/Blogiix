@@ -4,6 +4,7 @@ import { useHydrated, useSvgDrag } from './figure';
 // Fixed posterior N(0, 1): the Gaussian KL is exact, not a sampled estimate.
 const posteriorKL = (mean: number, spread: number) => Math.max(0, (mean ** 2 + spread ** 2 - 1 - 2 * Math.log(spread)) / 2);
 const evidence = -1;
+const initialApproximation = { mean: -1.5, spread: 0.65 };
 const densityPath = (mean: number, spread: number) => Array.from({ length: 121 }, (_, i) => {
   const z = -4 + i / 15;
   const density = Math.exp(-0.5 * ((z - mean) / spread) ** 2) / (spread * Math.sqrt(2 * Math.PI));
@@ -15,8 +16,8 @@ const trueDensity = densityPath(0, 1);
 export default function ELBOFigure() {
   const id = useId();
   const ready = useHydrated();
-  const [mean, setMean] = useState(-1.5);
-  const [spread, setSpread] = useState(0.65);
+  const [mean, setMean] = useState(initialApproximation.mean);
+  const [spread, setSpread] = useState(initialApproximation.spread);
   const gap = posteriorKL(mean, spread);
   const gapHeight = 48 * gap;
   const boundY = 280 + gapHeight;
@@ -77,6 +78,7 @@ export default function ELBOFigure() {
         <div className="elbo-actions">
           <button type="button" disabled={!ready} onClick={() => { changeMean(mean / 2); changeSpread((spread + 1) / 2); }}>Improve approximation</button>
           <button type="button" disabled={!ready} onClick={() => { setMean(0); setSpread(1); }}>Match posterior</button>
+          <button className="elbo-reset" type="button" disabled={!ready} onClick={() => { setMean(initialApproximation.mean); setSpread(initialApproximation.spread); }}>Reset</button>
         </div>
         {/* Commit edits on blur or Enter so minus signs and decimals can be typed naturally. */}
         <details className="exact-values"><summary>Set exact values</summary>
