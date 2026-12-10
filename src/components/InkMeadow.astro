@@ -6,9 +6,16 @@ import sketch from '../../images/meadow-no-sky-4k-v2.webp';
 <Image class="ink-meadow" src={sketch} alt="Ink sketch of grass, a kid and birds" quality={85} loading="eager" decoding="async" />
 
 <style>
-  .ink-meadow { position: absolute; right: 0; bottom: 0; display: block; width: 100%; height: auto; }
-  :global(html[data-theme="dark"]) .ink-meadow { filter: invert(1); }
-  @media (min-width: 1051px) {
-    .ink-meadow { bottom: -36dvh; }
+  .ink-meadow {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: block;
+    width: 100%;
+    height: auto;
+    opacity: 0.6;
+    mask-image: linear-gradient(to bottom, transparent, #000 25%, #000 65%, transparent);
   }
+  :global(html[data-theme="dark"]) .ink-meadow { filter: invert(1); opacity: 0.3; }
+  :global(html[data-theme="sepia"]) .ink-meadow { filter: invert(1) sepia(0.5); opacity: 0.28; }
 </style>

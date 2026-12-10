@@ -27,7 +27,7 @@ const hasLandscape = Astro.slots.has('landscape');
       (() => {
         let saved;
         try { saved = localStorage.getItem('theme'); } catch {}
-        document.documentElement.dataset.theme = saved === 'light' || saved === 'dark'
+        document.documentElement.dataset.theme = ['light', 'dark', 'sepia'].includes(saved)
           ? saved : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       })();
     </script>
@@ -41,17 +41,24 @@ const hasLandscape = Astro.slots.has('landscape');
   <body class:list={{ frontpage: hasLandscape }}>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <header class="site-header">
-      <button class="theme-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false" hidden>
-        <svg class="moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20.5 13a8.5 8.5 0 0 1-9.5-9.5A8.5 8.5 0 1 0 20.5 13Z" /></svg>
-        <svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></svg>
-      </button>
+      <details class="theme-picker" hidden>
+        <summary aria-label="Color theme" aria-haspopup="menu">
+          <span class="theme-current">Light</span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+        </summary>
+        <div class="theme-menu" role="menu" aria-label="Color theme">
+          {['Light', 'Dark', 'Sepia'].map(theme => (
+            <button type="button" role="menuitemradio" aria-checked="false" value={theme.toLowerCase()}>{theme}</button>
+          ))}
+        </div>
+      </details>
       <a href="https://github.com/alan1x" aria-label="GitHub profile of alan1x">
         <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12 .75a11.25 11.25 0 0 0-3.558 21.923c.563.104.768-.244.768-.543 0-.267-.01-.974-.015-1.912-3.13.68-3.79-1.508-3.79-1.508-.512-1.3-1.25-1.646-1.25-1.646-1.022-.699.078-.685.078-.685 1.13.08 1.725 1.16 1.725 1.16 1.004 1.72 2.634 1.223 3.275.935.102-.727.393-1.223.715-1.504-2.498-.284-5.124-1.25-5.124-5.563 0-1.229.44-2.233 1.16-3.02-.117-.284-.503-1.43.11-2.98 0 0 .945-.302 3.094 1.154a10.79 10.79 0 0 1 5.624 0c2.148-1.456 3.092-1.154 3.092-1.154.614 1.55.228 2.696.112 2.98.722.787 1.159 1.791 1.159 3.02 0 4.325-2.63 5.276-5.136 5.554.404.35.765 1.042.765 2.1 0 1.516-.014 2.739-.014 3.11 0 .302.203.653.774.542A11.252 11.252 0 0 0 12 .75Z" />
         </svg>
       </a>
     </header>
-    <main class:list={['shell', { 'with-sidebar': articlePage }]}>
+    <main class="shell">
       <div id="main-content" tabindex="-1"><slot /></div>
     </main>
     {hasLandscape && <div class="page-bottom"><slot name="landscape" /></div>}
@@ -59,29 +66,58 @@ const hasLandscape = Astro.slots.has('landscape');
 </html>
 
 <script>
-  const toggle = document.querySelector<HTMLButtonElement>('.theme-toggle');
-  if (toggle) {
-    function updateToggle() {
-      const dark = document.documentElement.dataset.theme === 'dark';
-      toggle!.setAttribute('aria-pressed', String(dark));
-      toggle!.title = `Switch to ${dark ? 'light' : 'dark'} mode`;
+  const picker = document.querySelector<HTMLDetailsElement>('.theme-picker');
+  if (picker) {
+    const summary = picker.querySelector('summary')!;
+    const current = picker.querySelector('.theme-current')!;
+    const options = [...picker.querySelectorAll<HTMLButtonElement>('.theme-menu button')];
+    function updatePicker() {
+      const theme = document.documentElement.dataset.theme;
+      for (const option of options) {
+        option.setAttribute('aria-checked', String(option.value === theme));
+        if (option.value === theme) current.textContent = option.textContent;
+      }
+      summary.setAttribute('aria-label', `Color theme: ${current.textContent}`);
     }
-    updateToggle();
-    toggle.hidden = false;
+    updatePicker();
+    picker.hidden = false;
     const systemTheme = matchMedia('(prefers-color-scheme: dark)');
     function followSystemTheme(event: MediaQueryListEvent) {
       document.documentElement.dataset.theme = event.matches ? 'dark' : 'light';
-      updateToggle();
+      updatePicker();
     }
     let saved;
     try { saved = localStorage.getItem('theme'); } catch {}
-    if (saved !== 'light' && saved !== 'dark') systemTheme.addEventListener('change', followSystemTheme);
-    toggle.addEventListener('click', () => {
-      systemTheme.removeEventListener('change', followSystemTheme);
-      const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-      document.documentElement.dataset.theme = theme;
-      try { localStorage.setItem('theme', theme); } catch {}
-      updateToggle();
+    if (!['light', 'dark', 'sepia'].includes(saved!)) systemTheme.addEventListener('change', followSystemTheme);
+    for (const option of options) {
+      option.addEventListener('click', () => {
+        systemTheme.removeEventListener('change', followSystemTheme);
+        document.documentElement.dataset.theme = option.value;
+        try { localStorage.setItem('theme', option.value); } catch {}
+        updatePicker();
+        picker.open = false;
+        summary.focus({ preventScroll: true });
+      });
+    }
+    picker.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        picker.open = false;
+        summary.focus({ preventScroll: true });
+      } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+        event.preventDefault();
+        picker.open = true;
+        const index = options.indexOf(document.activeElement as HTMLButtonElement);
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1
+          : index < 0 ? (event.key === 'ArrowUp' ? options.length - 1 : 0)
+          : (index + (event.key === 'ArrowUp' ? -1 : 1) + options.length) % options.length;
+        options[next].focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!picker.contains(event.target as Node)) picker.open = false;
+    });
+    picker.addEventListener('focusout', event => {
+      if (!picker.contains(event.relatedTarget as Node | null)) picker.open = false;
     });
   }
 </script>
