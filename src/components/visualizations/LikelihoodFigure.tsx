@@ -51,7 +51,7 @@ export default function LikelihoodFigure() {
         </div>
         <p className="derivation-status" aria-live="polite"><span data-testid="likelihood-stage">{stage.name}</span> · <span data-testid="likelihood-optimum">{optimum} at θ = 0.65</span></p>
       </div>
-      <figcaption id={`${id}-caption`}>Take the log, then negate it. The scale changes and the peak becomes a valley at the same parameter.</figcaption>
+      <figcaption id={`${id}-caption`}>The score changes, but the best θ stays at 0.65. A likelihood peak becomes a valley for negative log-likelihood.</figcaption>
     </figure>
   );
 }

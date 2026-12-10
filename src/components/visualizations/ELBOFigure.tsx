@@ -115,7 +115,6 @@ export default function ELBOFigure() {
       <div className="explorer-side">
         <div className="elbo-actions">
           <button type="button" disabled={!ready} onClick={() => updateApproximation(mean / 2, (spread + 1) / 2)}>Improve approximation</button>
-          <button type="button" disabled={!ready} onClick={() => updateApproximation(0, 1)}>Match posterior</button>
           <button className="elbo-reset" type="button" disabled={!ready} onClick={() => setApproximation(initialApproximation)}>Reset</button>
         </div>
         {/* Commit edits on blur or Enter so minus signs and decimals can be typed naturally. */}
@@ -137,7 +136,7 @@ export default function ELBOFigure() {
           <div><dt>Posterior KL</dt><dd><output ref={klValueRef} data-testid="posterior-kl">{gap.toFixed(3)}</output></dd></div>
         </dl>
       </div>
-      <figcaption id={`${id}-caption`}>Drag the hollow peak or use its arrow keys. Matching the solid posterior closes the KL gap while log evidence stays fixed.</figcaption>
+      <figcaption id={`${id}-caption`}>Here the decoder stays fixed. A better posterior approximation raises the bound by the same amount that KL falls.</figcaption>
       <noscript>Enable JavaScript to adjust the posterior approximation.</noscript>
     </figure>
   );

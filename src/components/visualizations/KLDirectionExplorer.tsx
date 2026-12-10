@@ -101,7 +101,7 @@ function Explorer() {
   return <>
     <div className="explorer-plot">
       <svg viewBox="0 0 480 320" role="group" aria-labelledby={`${id}-desc`} {...drag}>
-        <desc id={`${id}-desc`}>The solid Gaussian shows {fitted ? 'the fitted result' : 'the selected mean ' + start.mean.toFixed(1)}. Run gradient descent to compare forward and reverse KL for peaks at ±{separation}.</desc>
+        <desc id={`${id}-desc`}>The solid Gaussian shows {fitted ? 'the fitted result' : 'the selected mean ' + start.mean.toFixed(1)}. Forward and reverse KL are compared for peaks at ±{separation}.</desc>
         {rows.map(({ direction, label, top }) => {
           const result = paths?.[direction];
           const displayedFit = fitted && result ? result.fit : start;
@@ -172,7 +172,7 @@ export default function KLDirectionExplorer() {
     <figure className="explorer kl-explorer" aria-labelledby={`${id}-caption`}>
       <div className="explorer-header"><span className="explorer-equation">Forward and reverse KL</span></div>
       {hydrated ? <Explorer /> : <div className="explorer-plot kl-placeholder" />}
-      <figcaption id={`${id}-caption`}>Move the slider to place the black Gaussian. Run descent to see where each objective takes it. The dashed curve then preserves the starting distribution.</figcaption>
+      <figcaption id={`${id}-caption`}>Both fits start from the same Gaussian, shown dashed after descent. They can finish differently because each KL averages under a different distribution.</figcaption>
     </figure>
   );
 }

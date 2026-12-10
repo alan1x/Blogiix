@@ -22,24 +22,28 @@
   --concept-tint: 14%;
   --concept-active: 25%;
 }
-:root:is([data-theme="dark"], [data-theme="sepia"]) .prose {
-  --concept-sage: #8eb99e;
-  --concept-blue: #9aafda;
-  --concept-ochre: #d1b17b;
-  --concept-tint: 22%;
-  --concept-active: 34%;
+:root[data-theme="dark"] .prose {
+  --concept-sage: #83c7ac;
+  --concept-blue: #99b7ef;
+  --concept-ochre: #d6b980;
+  --concept-tint: 20%;
+  --concept-active: 32%;
+}
+:root[data-theme="sepia"] .prose {
+  --concept-sage: #a9b57a;
+  --concept-blue: #c58e82;
+  --concept-ochre: #d6b76b;
+  --concept-tint: 20%;
+  --concept-active: 32%;
 }
 .concept-link {
   --concept-background: color-mix(in srgb, var(--concept-color) var(--concept-tint), var(--paper));
-  --concept-edge: color-mix(in srgb, var(--concept-color) 48%, var(--paper));
   background: var(--concept-background);
-  box-shadow: inset 0 -1px var(--concept-edge);
   border-radius: 2px;
 }
-.katex .enclosing.concept-link { background: none; box-shadow: none; }
+.katex .enclosing.concept-link { background: none; }
 .katex .concept-link .colorbox {
   background-color: var(--concept-background) !important;
-  box-shadow: inset 0 -1px var(--concept-edge);
   border-radius: 2px;
 }
 .term-a { --concept-color: var(--concept-sage); }
@@ -50,7 +54,6 @@ span.concept-link:not(.enclosing) { padding-inline: 0.12em; box-decoration-break
 .concept-pair:has(.term-b:hover) .term-b,
 .concept-pair:has(.term-c:hover) .term-c {
   --concept-background: color-mix(in srgb, var(--concept-color) var(--concept-active), var(--paper));
-  --concept-edge: var(--concept-color);
 }
 
 html { scroll-behavior: smooth; }

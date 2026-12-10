@@ -1,23 +1,23 @@
 ---
 const nodes = {
-  likelihood: ['Maximize likelihood', 230, 28, 188, '#likelihood', 'Choose the parameters that make the observed data most probable.'],
-  logarithm: ['Log, negate, average', 105, 105, 164, '#likelihood', 'The log preserves the ranking. Negation turns the maximum into a minimum. Averaging preserves that minimum.'],
-  marginal: ['Integrate out z', 355, 105, 140, '#latent-likelihood', 'Average the decoder likelihood over latent values drawn from the prior.'],
-  nll: ['Negative log-likelihood', 105, 182, 178, '#likelihood', 'The loss is a sum of costs from the probabilities assigned to the observed targets.'],
-  evidence: ['Log evidence', 355, 182, 128, '#latent-likelihood', 'The exact log-likelihood of the image requires the marginal integral.'],
-  gaussian: ['Gaussian output', 66, 259, 120, '#squared-error', 'With fixed variance, taking the negative log brings the squared residual down from the exponent.'],
-  counts: ['Collect label terms', 201, 259, 128, '#cross-entropy', 'Identical label terms combine into a sum weighted by their observed frequencies.'],
-  bayes: ['Apply Bayes’ rule', 355, 259, 142, '#elbo', 'Substituting the joint divided by the evidence into posterior KL exposes a computable expectation.'],
-  mse: ['Squared error', 66, 336, 112, '#squared-error', 'Minimizing mean squared error gives the fixed-variance Gaussian maximum-likelihood fit.'],
-  ce: ['Cross-entropy', 201, 336, 122, '#cross-entropy', 'The average negative log-probability is cross-entropy for categorical predictions.'],
-  elbo: ['Maximize ELBO', 355, 336, 128, '#elbo', 'The posterior KL is nonnegative, so the ELBO lower-bounds the exact log evidence.'],
-  entropy: ['Target entropy', 66, 413, 112, '#entropy', 'The target’s average loss against itself stays fixed as the model changes.'],
-  subtract: ['Subtract entropy', 201, 413, 128, '#entropy', 'Taking away the fixed floor leaves exactly the penalty for mismatching the target distribution.'],
-  posterior: ['Posterior KL', 355, 413, 115, '#elbo', 'This reverse KL measures how far the bound lies below the evidence.'],
-  forward: ['Forward KL', 201, 490, 110, '#entropy', 'It averages under the target. With a fixed target it selects the same fit as cross-entropy.'],
-  split: ['Negate and split', 355, 490, 134, '#vae-loss', 'Factor the joint into decoder and prior. Negating the bound gives two terms to minimize.'],
-  reconstruction: ['Reconstruction', 124, 576, 154, '#vae-loss', 'A Gaussian pixel decoder uses squared error up to fixed scaling and offset. A Bernoulli decoder uses binary cross-entropy.'],
-  prior: ['Prior KL', 355, 576, 102, '#vae-loss', 'The second term in the training loss measures the encoder distribution against the prior.'],
+  likelihood: ['Maximize likelihood', 230, 28, 188, '#likelihood', 'A model that rarely predicts sevens should score poorly when we keep observing sevens. Likelihood scores the whole sample.'],
+  logarithm: ['Log, negate, average', 105, 105, 164, '#likelihood', 'These steps change the score, but leave the best parameters where they were.'],
+  marginal: ['Integrate out z', 355, 105, 140, '#latent-likelihood', 'We see the image, but not its slant. Its likelihood must account for every possible slant.'],
+  nll: ['Negative log-likelihood', 105, 182, 178, '#likelihood', 'Each observed target contributes the negative log of the probability the model assigned it.'],
+  evidence: ['Log evidence', 355, 182, 128, '#latent-likelihood', 'This is the image’s log-likelihood after we have integrated over the hidden slants.'],
+  gaussian: ['Gaussian output', 66, 259, 120, '#squared-error', 'The squared difference was already inside the Gaussian. Taking the negative log brings it out of the exponent.'],
+  counts: ['Collect label terms', 201, 259, 128, '#cross-entropy', 'Every seven contributes the same term. Counting them gives the observed frequencies as weights.'],
+  bayes: ['Apply Bayes’ rule', 355, 259, 142, '#elbo', 'The posterior needs the same difficult integral as likelihood. Substitution separates it from an expectation we can evaluate.'],
+  mse: ['Squared error', 66, 336, 112, '#squared-error', 'With fixed Gaussian variance, the scale and constant stay fixed. Squared error and likelihood therefore agree on the best parameters.'],
+  ce: ['Cross-entropy', 201, 336, 122, '#cross-entropy', 'For a one-hot label, only the observed class contributes. We are back to negative log-likelihood.'],
+  elbo: ['Maximize ELBO', 355, 336, 128, '#elbo', 'We cannot directly evaluate the image likelihood, but we can fit a bound that lies below its logarithm.'],
+  entropy: ['Target entropy', 66, 413, 112, '#entropy', 'Knowing digit frequencies still does not tell us which label comes next. Matching them leaves this average loss.'],
+  subtract: ['Subtract entropy', 201, 413, 128, '#entropy', 'Entropy stays fixed while our model changes. Subtracting it leaves the extra loss from getting the frequencies wrong.'],
+  posterior: ['Posterior KL', 355, 413, 115, '#elbo', 'With the decoder fixed, improving the encoder closes this gap by exactly as much as the bound rises.'],
+  forward: ['Forward KL', 201, 490, 110, '#entropy', 'It averages under the observed frequencies. Minimizing it fits the same model as cross-entropy because entropy stays fixed.'],
+  split: ['Negate and split', 355, 490, 134, '#vae-loss', 'The joint contains decoder and prior. Splitting its log reveals reconstruction and the encoder’s KL to the prior.'],
+  reconstruction: ['Reconstruction', 124, 576, 154, '#vae-loss', 'Pixels become prediction targets. Gaussian intensities bring back squared error; ink or background brings back two-class cross-entropy.'],
+  prior: ['Prior KL', 355, 576, 102, '#vae-loss', 'The arguments matter again: this compares encoder to prior. It is part of the training loss, rather than the gap to log evidence.'],
 } as const;
 
 const operations: readonly string[] = ['logarithm', 'marginal', 'gaussian', 'counts', 'bayes', 'subtract', 'split'];
@@ -81,7 +81,7 @@ const edges = [
     ))}
   </div>
   <div class="graph-note">
-    <p aria-live="polite" data-explanation>Select a node to trace its connections.</p>
+    <p aria-live="polite" data-explanation hidden></p>
     <a data-read-derivation href="#likelihood" hidden>Read the derivation</a>
   </div>
 </figure>
@@ -112,7 +112,8 @@ const edges = [
           node.classList.toggle('connected', adjacent.has(node.dataset.node));
           node.setAttribute('aria-pressed', String(node.dataset.node === selected));
         }
-        explanation.textContent = selected ? vertex.dataset.note! : 'Select a node to trace its connections.';
+        explanation.textContent = selected ? vertex.dataset.note! : '';
+        explanation.hidden = !selected;
         derivation.hidden = !selected;
         if (selected) derivation.href = vertex.dataset.derivation!;
       });
@@ -173,5 +174,6 @@ const edges = [
   .has-selection .edge:not(.connected) { opacity: 0.35; }
   .edge.connected { stroke: var(--ink); stroke-width: 2.2; }
   .graph-note { min-height: 5em; border-top: 1px solid var(--line); padding-top: 8px; font-size: 0.9rem; }
+  .loss-map:not(.has-selection) .graph-note { display: none; }
   .graph-note p { margin: 0 0 3px; }
 </style>
