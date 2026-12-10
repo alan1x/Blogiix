@@ -5,7 +5,6 @@ interface Props { references: CollectionEntry<'articles'>['data']['references'] 
 const { references } = Astro.props;
 ---
 
-<div class="reading-progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
 <aside class="article-navigation" aria-label="Article navigation">
   <a class="back-link" href={`${import.meta.env.BASE_URL}#articles`} aria-label="Back to articles"><span aria-hidden="true">&lt;</span></a>
   {references.length > 0 && <details class="reference-list">
@@ -15,29 +14,3 @@ const { references } = Astro.props;
     </ol>
   </details>}
 </aside>
-
-<script>
-  const progress = document.querySelector<HTMLElement>('.reading-progress');
-  const article = document.querySelector<HTMLElement>('.article');
-  if (progress && article) {
-    let scheduled = false;
-    // Progress runs from the article's top reaching the viewport top to its bottom reaching the viewport bottom.
-    function updateProgress() {
-      scheduled = false;
-      const box = article!.getBoundingClientRect();
-      const span = box.height - innerHeight;
-      const value = span > 0 ? Math.min(1, Math.max(0, -box.top / span)) : 1;
-      progress!.style.setProperty('--reading-progress', String(value));
-      progress!.setAttribute('aria-valuenow', String(Math.round(value * 100)));
-    }
-    function scheduleProgress() {
-      if (scheduled) return;
-      scheduled = true;
-      requestAnimationFrame(updateProgress);
-    }
-    document.addEventListener('scroll', scheduleProgress, { passive: true });
-    window.addEventListener('resize', scheduleProgress);
-    new ResizeObserver(scheduleProgress).observe(article);
-    scheduleProgress();
-  }
-</script>

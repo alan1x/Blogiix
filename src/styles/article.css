@@ -62,8 +62,6 @@ html { scroll-behavior: smooth; }
 .reference-list[open] > ol { animation: disclose 160ms ease-out; }
 @keyframes disclose { from { opacity: 0; } to { opacity: 1; } }
 .reference-list ol { list-style: none; margin: 0 0 8px; padding: 0; }
-.reading-progress { position: fixed; inset: 0 0 auto; z-index: 10; height: 2px; background: var(--line); }
-.reading-progress span { display: block; height: 100%; background: var(--ink); transform: scaleX(var(--reading-progress, 0)); transform-origin: left; }
 .reference-list li { padding: 4px 0; }
 .reference-list li + li { margin-top: 4px; }
 
