@@ -66,10 +66,6 @@
 .profile-node:focus-visible { outline: none; }
 .profile-node:focus-visible .profile-handle { stroke-width: 4; }
 .posterior-handle { cursor: move; }
-.exact-values { margin-block: 4px 8px; }
-.exact-values summary { cursor: pointer; min-height: 44px; padding-block: 12px; font-size: 14px; }
-.exact-values input { padding-inline: 8px; border: 1px solid var(--muted); background: var(--paper); color: var(--ink); }
-.exact-values input:focus-visible { outline-offset: -3px; }
 
 .kl-explorer svg, .elbo-explorer svg { touch-action: none; }
 

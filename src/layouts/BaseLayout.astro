@@ -16,19 +16,19 @@ const hasLandscape = Astro.slots.has('landscape');
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={description} />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="light" />
     <link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin />
     <script is:inline>
       (() => {
         let saved;
         try { saved = localStorage.getItem('theme'); } catch {}
         document.documentElement.dataset.theme = ['light', 'dark', 'sepia'].includes(saved)
-          ? saved : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          ? saved : 'light';
       })();
     </script>
     <meta property="og:title" content={pageTitle} />
@@ -81,17 +81,8 @@ const hasLandscape = Astro.slots.has('landscape');
     }
     updatePicker();
     picker.hidden = false;
-    const systemTheme = matchMedia('(prefers-color-scheme: dark)');
-    function followSystemTheme(event: MediaQueryListEvent) {
-      document.documentElement.dataset.theme = event.matches ? 'dark' : 'light';
-      updatePicker();
-    }
-    let saved;
-    try { saved = localStorage.getItem('theme'); } catch {}
-    if (!['light', 'dark', 'sepia'].includes(saved!)) systemTheme.addEventListener('change', followSystemTheme);
     for (const option of options) {
       option.addEventListener('click', () => {
-        systemTheme.removeEventListener('change', followSystemTheme);
         document.documentElement.dataset.theme = option.value;
         try { localStorage.setItem('theme', option.value); } catch {}
         updatePicker();

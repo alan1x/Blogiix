@@ -117,26 +117,13 @@ export default function ELBOFigure() {
           <button type="button" disabled={!ready} onClick={() => updateApproximation(mean / 2, (spread + 1) / 2)}>Improve approximation</button>
           <button className="elbo-reset" type="button" disabled={!ready} onClick={() => setApproximation(initialApproximation)}>Reset</button>
         </div>
-        {/* Commit edits on blur or Enter so minus signs and decimals can be typed naturally. */}
-        <details className="exact-values"><summary>Set exact values</summary>
-          <div className="explorer-controls">
-            <div className="explorer-control">
-              <label htmlFor={`${id}-mean`}>Approximate mean <output aria-hidden="true">{mean.toFixed(2)}</output></label>
-              <input id={`${id}-mean`} type="number" min="-2" max="2" step="0.01" key={mean} defaultValue={mean} disabled={!ready} onBlur={event => { updateApproximation(event.currentTarget.valueAsNumber, spread); }} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
-            </div>
-            <div className="explorer-control">
-              <label htmlFor={`${id}-spread`}>Approximate spread <output aria-hidden="true">{spread.toFixed(2)}</output></label>
-              <input id={`${id}-spread`} type="number" min="0.5" max="1.5" step="0.01" key={spread} defaultValue={spread} disabled={!ready} onBlur={event => { updateApproximation(mean, event.currentTarget.valueAsNumber); }} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
-            </div>
-          </div>
-        </details>
         <dl className="explorer-values" aria-live="polite" aria-atomic="true">
           <div><dt>Log evidence</dt><dd><output data-testid="log-evidence">{evidence.toFixed(3)}</output></dd></div>
           <div><dt>ELBO</dt><dd><output ref={elboValueRef} data-testid="elbo-value">{(evidence - gap).toFixed(3)}</output></dd></div>
           <div><dt>Posterior KL</dt><dd><output ref={klValueRef} data-testid="posterior-kl">{gap.toFixed(3)}</output></dd></div>
         </dl>
       </div>
-      <figcaption id={`${id}-caption`}>Here the decoder stays fixed. A better posterior approximation raises the bound by the same amount that KL falls.</figcaption>
+      <figcaption id={`${id}-caption`}>Here we keep the posterior fixed at a standard normal and the log evidence at −1. As we bring the approximation closer, the bound rises by the same amount that posterior KL falls.</figcaption>
       <noscript>Enable JavaScript to adjust the posterior approximation.</noscript>
     </figure>
   );
