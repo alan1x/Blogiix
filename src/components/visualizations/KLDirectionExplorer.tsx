@@ -111,7 +111,7 @@ function Explorer() {
             <g key={direction}>
               <text className="kl-label" x={density.left} y={top - 8}>{label}</text>
               <text className="kl-value" x={land.right} y={top - 8} textAnchor="end">
-                μ <tspan data-testid={`${direction}-mean`}>{show(displayedFit.mean)}</tspan>  σ <tspan data-testid={`${direction}-sd`}>{show(Math.exp(displayedFit.logSd))}</tspan>  KL <tspan data-testid={`${direction}-kl`}>{show(displayedLoss)}</tspan>
+                μ {show(displayedFit.mean)}  σ {show(Math.exp(displayedFit.logSd))}  KL {show(displayedLoss)}
               </text>
               <line className="plot-axis" x1={density.left} x2={density.right} y1={bottom} y2={bottom} />
               <rect className="kl-frame" x={land.left} y={top} width={land.right - land.left} height={panelHeight} />

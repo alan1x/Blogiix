@@ -90,7 +90,7 @@ export default function ELBOFigure() {
             <g clipPath={`url(#${id}-density-clip)`}>
               <path className="elbo-density" d={`${trueDensity} L456 220 L24 220 Z`} />
               <path className="concept-curve" d={trueDensity} />
-              <path className="concept-curve concept-curve-alt" d={approximationDensity} transform={curveTransform} />
+              <path ref={curveRef} className="concept-curve concept-curve-alt" d={approximationDensity} transform={curveTransform} />
             </g>
             <g ref={handleRef} transform={`translate(${handleX} ${handleY})`} className="posterior-handle profile-node" role="button" tabIndex={0} aria-label="Reshape posterior" aria-description="Left and right move the mean. Up and down change the spread. Enter matches the true posterior." onKeyDown={event => {
               if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', ' '].includes(event.key)) return;
@@ -118,9 +118,9 @@ export default function ELBOFigure() {
           <button className="elbo-reset" type="button" disabled={!ready} onClick={() => setApproximation(initialApproximation)}>Reset</button>
         </div>
         <dl className="explorer-values" aria-live="polite" aria-atomic="true">
-          <div><dt>Log evidence</dt><dd><output data-testid="log-evidence">{evidence.toFixed(3)}</output></dd></div>
-          <div><dt>ELBO</dt><dd><output ref={elboValueRef} data-testid="elbo-value">{(evidence - gap).toFixed(3)}</output></dd></div>
-          <div><dt>Posterior KL</dt><dd><output ref={klValueRef} data-testid="posterior-kl">{gap.toFixed(3)}</output></dd></div>
+          <div><dt>Log evidence</dt><dd><output>{evidence.toFixed(3)}</output></dd></div>
+          <div><dt>ELBO</dt><dd><output ref={elboValueRef}>{(evidence - gap).toFixed(3)}</output></dd></div>
+          <div><dt>Posterior KL</dt><dd><output ref={klValueRef}>{gap.toFixed(3)}</output></dd></div>
         </dl>
       </div>
       <figcaption id={`${id}-caption`}>Here we keep the posterior fixed at a standard normal and the log evidence at −1. As we bring the approximation closer, the bound rises by the same amount that posterior KL falls.</figcaption>

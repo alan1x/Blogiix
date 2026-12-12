@@ -49,7 +49,7 @@ export default function LikelihoodFigure() {
         <div className="derivation-steps" aria-label="Transform the objective">
           {stages.map((item, index) => <button key={item.action} type="button" aria-pressed={step === index} disabled={!ready} onClick={() => setStep(index)}>{item.action}</button>)}
         </div>
-        <p className="derivation-status" aria-live="polite"><span data-testid="likelihood-stage">{stage.name}</span> · <span data-testid="likelihood-optimum">{optimum} at θ = 0.65</span></p>
+        <p className="derivation-status" aria-live="polite">{stage.name} · {optimum} at θ = 0.65</p>
       </div>
       <figcaption id={`${id}-caption`}>The score changes, but the best θ stays at 0.65. A likelihood peak becomes a valley for negative log-likelihood.</figcaption>
     </figure>

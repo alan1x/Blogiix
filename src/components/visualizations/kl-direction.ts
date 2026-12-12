@@ -1,6 +1,5 @@
 // One Gaussian q = N(μ, σ²) fitted to p = ½N(−d, s²) + ½N(d, s²) by gradient descent on (μ, ln σ).
 // Values and gradients are analytic up to one expectation over ε ~ N(0, 1), taken by quadrature.
-// scripts/verify-kl-direction.py checks the same optima independently with SciPy.
 export const peakSd = 0.5;
 export const meanRange = [-4, 4] as const;
 export const logSdRange = [Math.log(0.2), Math.log(3.5)] as const;

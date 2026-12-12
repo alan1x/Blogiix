@@ -6,3 +6,11 @@ dist/
 !.env.example
 .DS_Store
 .serena/
+.claude/
+.impeccable/
+tests/
+*.test.*
+*.spec.*
+playwright.config.*
+playwright-report/
+test-results/
